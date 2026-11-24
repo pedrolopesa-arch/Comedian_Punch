@@ -1,29 +1,74 @@
-# Punch-Out dos Comediantes
+# Punch-Out dos Comediantes 🥊🎭
 
-Jogo estilo arcade Punch-Out desenvolvido em Python com Pygame. Enfrente caricaturas bem-humoradas inspiradas em comediantes brasileiros famosos, culminando na grande batalha contra o Rei Whind!
+Um jogo estilo arcade retrô inspirado no clássico *Punch-Out!!*, desenvolvido em **Python 3** e **Pygame**. Enfrente caricaturas bem-humoradas e originais inspiradas em grandes nomes da comédia brasileira, culminando na épica batalha de duas fases contra o lendário **Rei Whind** (inspirado em Whindersson Nunes)!
 
-Todos os recursos gráficos e sonoros são gerados proceduralmente por código (sem uso de arquivos ou mídias externas).
+> **Nota de Desenvolvimento:** Todos os gráficos (sprites em pixel art) e áudios (efeitos sonoros e trilhas sonoras em onda quadrada chiptune) são **100% sintetizados por código**. Nenhuma mídia ou arquivo externo é baixado, garantindo total conformidade de direitos autorais e independência de assets.
 
-## Como Instalar
+---
 
-1. Certifique-se de possuir o Python 3.10 ou superior instalado.
-2. Instale as dependências com pip:
+## 🚀 Como Instalar e Rodar
+
+### Pré-requisitos
+- **Python 3.10+** instalado no sistema.
+
+### Passo a passo
+1. Clone ou acesse a pasta do repositório:
+```bash
+cd teste-worktree
+```
+
+2. Instale as dependências:
 ```bash
 pip install -r requirements.txt
 ```
 
-## Como Jogar
-
-Execute o jogo:
+3. Inicie o jogo:
 ```bash
 python main.py
 ```
 
-### Controles Básicos
-- **A / D** ou **Setas Esquerda / Direita**: Desviar lateralmente dos golpes.
-- **W** ou **Seta Cima**: Pular (evita golpes baixos).
-- **S** ou **Seta Baixo**: Abaixar (evita golpes altos).
-- **Espaço** ou **J**: Desferir soco quando o adversário estiver vulnerável.
-- **P**: Pausar a partida.
-- **M**: Ligar / Desligar o som (Mudo).
-- **R**: Reiniciar a luta após nocaute ou vitória.
+---
+
+## 🎮 Controles
+
+### No Menu Inicial
+- **W / S** ou **Setas Cima / Baixo**: Navegar entre as opções (*JOGAR* / *SAIR*).
+- **ENTER** ou **ESPAÇO**: Confirmar seleção.
+- **Clique com o Botão Esquerdo do Mouse**: Também funciona para selecionar e clicar nas opções.
+
+### No Combate
+- **A / D** ou **Setas Esquerda / Direita**: Desviar lateralmente.
+  - Soco vindo da esquerda (◄) ➔ Esquive para a Direita (**D**).
+  - Soco vindo da direita (►) ➔ Esquive para a Esquerda (**A**).
+- **S** ou **Seta para Baixo**: Abaixar (esquiva de soco alto ▼).
+- **W** ou **Seta para Cima**: Pular (esquiva de soco baixo ▲).
+- **ESPAÇO** ou **J**: Desferir soco (apenas quando o oponente estiver em recuperação/vulnerável com estrelas girando!).
+- **P**: Pausar a partida / Retomar combate.
+- **M**: Ligar / Desligar o áudio (Modo Mudo).
+- **+** ou **-**: Aumentar / Diminuir o volume do jogo.
+- **ESC**: Retornar ao Menu Principal (na tela de pausa, derrota ou vitória).
+- **R**: Reiniciar após nocaute ou vitória.
+
+---
+
+## 🥊 Os Lutadores e Suas Peculiaridades
+
+| Lutador | Inspiração | Golpes Principais | Fraqueza Principal |
+| :--- | :--- | :--- | :--- |
+| **Seu Porchat** | Fábio Porchat | Ganchos Esquerdo e Direito | Esquivar do Gancho Esquerdo o deixa tonto por 1.7s |
+| **Mestre Gentili** | Danilo Gentili | Ganchos e Soco Alto | Abaixar do Soco Alto o desequilibra por 1.8s |
+| **Ventura Veloz** | Thiago Ventura | Soco Baixo e Golpe Duplo | Pular do Soco Baixo o trava na pose por 1.85s |
+| **Tirulipa Turbo** | Tirullipa | Caótico + Combo Duplo | Esquivar de ambos os golpes do combo o cansa por 2.0s |
+| **Rei Whind** | Whindersson Nunes | Todos + Combos Frequentes | Fase 1: Soco Alto / **Fase 2 (Modo Piauí)**: Ativado com 50% de vida, acelera drasticamente e dobra a taxa de combos! |
+
+---
+
+## 📂 Estrutura Modular do Código
+
+- `main.py`: Loop principal do jogo, máquina de estados (`menu`, `intro`, `luta`, `vitoria_round`, `derrota`, `fim`) e menus.
+- `jogador.py`: Mecânica e ações do jogador (vida, esquivas verticais e laterais, socos, temporizadores de cooldown e feedback de dano).
+- `inimigo.py`: IA e máquina de estados dos oponentes, seleção ponderada de golpes, sequências de golpes duplos, fraquezas e modo fúria (Fase 2).
+- `lutadores.py`: Configurações numéricas, atributos, probabilidades de golpes, falas cômicas e dados caricatos de cada lutador.
+- `config.py`: Constantes globais (resolução 800x600, 60 FPS, paleta de cores).
+- `sprites.py`: Geração procedural de pixel art dos personagens e ringue com `pygame.draw`, ampliação com `pygame.transform.scale` (nearest neighbor), animação senoidal de respiração, tremor de alerta e silhueta de flash branco.
+- `audio.py`: Síntese procedural de ondas sonoras PCM (onda quadrada, ruído branco, modulações FM), gerando efeitos de impacto, aviso, gongo de nocaute e trilhas musicais chiptune dinâmicas.
