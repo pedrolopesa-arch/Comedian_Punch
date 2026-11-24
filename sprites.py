@@ -499,15 +499,30 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
             pygame.draw.circle(tela, AMARELO_DESTAQUE, (int(star_x), int(star_y)), 6)
             pygame.draw.circle(tela, BRANCO, (int(star_x), int(star_y)), 3)
 
-    # Indicador de aviso de golpe (Exclamação animada pulsante)
+    # Indicador de aviso de golpe com suporte aos variados tipos de ataque
     if inimigo.estado == "aviso":
-        escala_pulso = 1.0 + 0.15 * math.sin(tempo_jogo * 18.0)
-        tamanho_aviso = int(70 * escala_pulso)
+        escala_pulso = 1.0 + 0.18 * math.sin(tempo_jogo * 20.0)
+        tamanho_aviso = int(72 * escala_pulso)
         fonte_aviso = pygame.font.Font(None, tamanho_aviso)
-        # Posição baseada no lado do golpe se houver, ou no centro
-        lado = getattr(inimigo, "lado", 0)
-        lado_x = cx + lado * 130 if lado != 0 else cx
-        texto(tela, fonte_aviso, "!", (lado_x, 170), AMARELO_DESTAQUE)
+        fonte_dica = fontes["pequena"]
+
+        tipo = getattr(inimigo, "tipo_aviso", "gancho_esquerdo")
+        if tipo == "gancho_esquerdo":
+            pos_aviso = (cx - 150, 210)
+            texto(tela, fonte_aviso, "◄", pos_aviso, VERMELHO_VIDA)
+            texto(tela, fonte_dica, "DESVIE DIREITA! (D)", (cx - 150, 260), AMARELO_DESTAQUE)
+        elif tipo == "gancho_direito":
+            pos_aviso = (cx + 150, 210)
+            texto(tela, fonte_aviso, "►", pos_aviso, VERMELHO_VIDA)
+            texto(tela, fonte_dica, "DESVIE ESQUERDA! (A)", (cx + 150, 260), AMARELO_DESTAQUE)
+        elif tipo == "soco_alto":
+            pos_aviso = (cx, 130)
+            texto(tela, fonte_aviso, "▼", pos_aviso, (255, 60, 60))
+            texto(tela, fonte_dica, "ABAIXE! (S / Seta Baixo)", (cx, 175), AMARELO_DESTAQUE)
+        elif tipo == "soco_baixo":
+            pos_aviso = (cx, 320)
+            texto(tela, fonte_aviso, "▲", pos_aviso, (255, 180, 40))
+            texto(tela, fonte_dica, "PULE! (W / Seta Cima)", (cx, 360), AMARELO_DESTAQUE)
 
     # 2. RENDERIZAÇÃO DO JOGADOR (VISTO DE COSTAS)
     # Define pose do jogador
