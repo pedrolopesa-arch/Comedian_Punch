@@ -25,9 +25,11 @@ def main():
     inimigo = Inimigo(LUTADORES[indice])
     estado = "intro"
     timer_intro = 2.0
+    tempo_jogo = 0.0
 
     while True:
         dt = relogio.tick(FPS) / 1000.0
+        tempo_jogo += dt
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -59,7 +61,7 @@ def main():
         elif estado == "luta":
             jogador.atualizar(dt)
             inimigo.atualizar(dt, jogador)
-            desenhar_luta(tela, fontes, jogador, inimigo)
+            desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo)
             if jogador.vida <= 0:
                 estado = "derrota"
             elif inimigo.vida <= 0:

@@ -10,9 +10,17 @@ class Inimigo:
         self.estado = "espera"  # espera -> aviso -> ataque -> recuperacao
         self.tempo = dados["espera"]
         self.lado = 0
+        self.timer_flash = 0.0
+
+    def levar_dano(self, valor):
+        """Aplica dano ao inimigo e aciona o flash branco."""
+        self.vida = max(0, self.vida - valor)
+        self.timer_flash = 0.15
 
     def atualizar(self, dt, jogador):
         self.tempo -= dt
+        self.timer_flash = max(0.0, self.timer_flash - dt)
+
         if self.tempo > 0:
             return
         if self.estado == "espera":
