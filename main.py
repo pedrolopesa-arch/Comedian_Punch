@@ -38,12 +38,10 @@ def desenhar_tela_pausa(tela, fontes):
     cx = LARGURA // 2
     cy = ALTURA // 2
 
-    # Superfície escura semi-transparente para o efeito de pausa clássico
     overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
     overlay.fill((10, 10, 20, 190))
     tela.blit(overlay, (0, 0))
 
-    # Caixa central da pausa
     painel = pygame.Rect(cx - 240, cy - 150, 480, 300)
     pygame.draw.rect(tela, (25, 25, 40), painel, border_radius=12)
     pygame.draw.rect(tela, AMARELO_DESTAQUE, painel, 3, border_radius=12)
@@ -63,7 +61,7 @@ def main():
     pygame.display.set_caption("Punch-Out dos Comediantes")
     relogio = pygame.time.Clock()
     fontes = {
-        "titulo": pygame.font.Font(None, 64),
+        "titulo": pygame.font.Font(None, 62),
         "grande": pygame.font.Font(None, 78),
         "media": pygame.font.Font(None, 36),
         "pequena": pygame.font.Font(None, 24),
@@ -174,7 +172,7 @@ def main():
             if evento.type == pygame.MOUSEBUTTONDOWN and estado == "menu" and evento.button == 1:
                 mx, my = evento.pos
                 if 270 <= mx <= 530:
-                    if 350 <= my <= 395:
+                    if 385 <= my <= 435:
                         opcao_menu = 0
                         indice = 0
                         jogador = Jogador()
@@ -182,7 +180,7 @@ def main():
                         estado = "intro"
                         timer_intro = 2.8
                         audio.tocar_som("aviso_golpe")
-                    elif 415 <= my <= 460:
+                    elif 445 <= my <= 495:
                         pygame.quit()
                         sys.exit()
 
@@ -200,29 +198,39 @@ def main():
             tela.fill((15, 15, 25))
 
             # Detalhes visuais do menu: ringue estilizado no topo
-            pygame.draw.line(tela, (220, 50, 50), (40, 160), (LARGURA - 40, 160), 4)
-            pygame.draw.line(tela, BRANCO, (40, 185), (LARGURA - 40, 185), 4)
-            pygame.draw.line(tela, (50, 90, 220), (40, 210), (LARGURA - 40, 210), 4)
+            pygame.draw.line(tela, (220, 50, 50), (40, 140), (LARGURA - 40, 140), 4)
+            pygame.draw.line(tela, BRANCO, (40, 160), (LARGURA - 40, 160), 4)
+            pygame.draw.line(tela, (50, 90, 220), (40, 180), (LARGURA - 40, 180), 4)
 
             # Título principal
-            texto(tela, fontes["titulo"], "PUNCH-OUT DOS COMEDIANTES", (cx, 85), AMARELO_DESTAQUE)
-            texto(tela, fontes["pequena"], "O TORNEIO DEFINITIVO DO HUMOR BRASILEIRO", (cx, 125), BRANCO)
+            texto(tela, fontes["titulo"], "PUNCH-OUT DOS COMEDIANTES", (cx, 65), AMARELO_DESTAQUE)
+            texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 105), BRANCO)
 
-            # Mini sprites de amostra no menu
-            spr_porchat = obter_sprite_lutador("Seu Porchat", "espera")["normal"]
-            spr_whind = obter_sprite_lutador("Rei Whind", "espera")["normal"]
-            tela.blit(spr_porchat, (70, 180))
-            tela.blit(spr_whind, (LARGURA - 250, 180))
+            # Exibição dos 3 lutadores atuais da jornada
+            w_card, h_card = 120, 160
+            spr_porchat = pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "espera")["normal"], (w_card, h_card))
+            spr_gentili = pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (w_card, h_card))
+            spr_whind = pygame.transform.scale(obter_sprite_lutador("Rei Whind", "espera")["normal"], (w_card, h_card))
 
-            # Opções do menu
+            # Disposição dos 3 lutadores lado a lado
+            posicoes_x = [cx - 240, cx, cx + 240]
+            tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 230)))
+            tela.blit(spr_gentili, spr_gentili.get_rect(center=(posicoes_x[1], 230)))
+            tela.blit(spr_whind, spr_whind.get_rect(center=(posicoes_x[2], 230)))
+
+            texto(tela, fontes["pequena"], "1. Seu Porchat", (posicoes_x[0], 320), (230, 180, 60))
+            texto(tela, fontes["pequena"], "2. Mestre Gentili", (posicoes_x[1], 320), (90, 140, 220))
+            texto(tela, fontes["pequena"], "3. Rei Whind (Chefe)", (posicoes_x[2], 320), (170, 90, 210))
+
+            # Opções do menu centralizadas abaixo dos 3 lutadores
             for i, opt in enumerate(opcoes_menu):
-                y_opt = 370 + i * 65
+                y_opt = 410 + i * 58
                 selecionado = (i == opcao_menu)
                 cor_fundo = (50, 70, 120) if selecionado else (30, 30, 45)
                 cor_borda = AMARELO_DESTAQUE if selecionado else (70, 70, 90)
                 cor_txt = AMARELO_DESTAQUE if selecionado else BRANCO
 
-                btn_rect = pygame.Rect(cx - 130, y_opt - 22, 260, 48)
+                btn_rect = pygame.Rect(cx - 130, y_opt - 22, 260, 46)
                 pygame.draw.rect(tela, cor_fundo, btn_rect, border_radius=8)
                 pygame.draw.rect(tela, cor_borda, btn_rect, 2, border_radius=8)
 
@@ -230,8 +238,8 @@ def main():
                 texto(tela, fontes["media"], f"{marcador}{opt}", (cx, y_opt), cor_txt)
 
             # Instruções e rodapé
-            texto(tela, fontes["pequena"], "Use W/S ou Setas para navegar e ENTER / ESPAÇO para confirmar", (cx, 520), CINZA_CLARO)
-            texto(tela, fontes["pequena"], "100% Procedural | Código e Áudio Sintetizados", (cx, 570), (140, 140, 160))
+            texto(tela, fontes["pequena"], "Use W/S ou Setas para navegar e ENTER / ESPAÇO para confirmar", (cx, 545), CINZA_CLARO)
+            texto(tela, fontes["pequena"], "100% Procedural | Código e Áudio Sintetizados", (cx, 575), (140, 140, 160))
             desenhar_hud_audio(tela, fontes)
 
         # 2. INTRODUÇÃO DA LUTA
@@ -316,7 +324,7 @@ def main():
         elif estado == "fim":
             tela.fill(COR_VITORIA)
             texto(tela, fontes["grande"], "CAMPEÃO SUPREMO!", (cx, 210), AMARELO_DESTAQUE)
-            texto(tela, fontes["media"], "Você venceu todos os comediantes e o lendário Rei Whind!", (cx, 275))
+            texto(tela, fontes["media"], "Você derrotou todos os comediantes e o lendário Rei Whind!", (cx, 275))
             texto(tela, fontes["pequena"], "O cinturão definitivo do humor é seu!", (cx, 330), BRANCO)
             texto(tela, fontes["pequena"], "Pressione [R] para jogar novamente  |  [ESC] Voltar ao Menu", (cx, 400), CINZA_CLARO)
             desenhar_hud_audio(tela, fontes)

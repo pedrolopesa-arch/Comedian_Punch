@@ -1,4 +1,4 @@
-# Dados, personalidades, frases e padrões de ataque dos lutadores
+# Dados, personalidades, frases e padrões de ataque dos lutadores principais
 
 LUTADORES = [
     {
@@ -39,47 +39,6 @@ LUTADORES = [
         "frase_derrota": "Tudo bem, a culpa é da bancada e dos roteiristas...",
     },
     {
-        "nome": "Ventura Veloz",
-        "inspirado_em": "Thiago Ventura",
-        "cor": (80, 190, 120),
-        "vida": 75,
-        "espera": 0.90,
-        "aviso": 0.50,
-        "dano": 12,
-        "tempo_recuperacao": 0.85,
-        "fraqueza_golpe": "soco_baixo",
-        "recuperacao_fraqueza": 1.85,
-        "probabilidades_golpes": {
-            "gancho_esquerdo": 0.25,
-            "gancho_direito": 0.25,
-            "soco_baixo": 0.30,
-            "golpe_duplo": 0.20,
-        },
-        "frase_intro": "Posse de quebrada ativada! Se piscar, leva combo de Taboão!",
-        "frase_derrota": "Caraca, moleque... Essa doeu mais que boleto no começo do mês!",
-    },
-    {
-        "nome": "Tirulipa Turbo",
-        "inspirado_em": "Tirullipa",
-        "cor": (220, 90, 90),
-        "vida": 85,
-        "espera": 0.80,
-        "aviso": 0.42,
-        "dano": 13,
-        "tempo_recuperacao": 0.80,
-        "fraqueza_golpe": "golpe_duplo",
-        "recuperacao_fraqueza": 2.00,
-        "probabilidades_golpes": {
-            "gancho_esquerdo": 0.20,
-            "gancho_direito": 0.20,
-            "soco_alto": 0.20,
-            "soco_baixo": 0.20,
-            "golpe_duplo": 0.20,
-        },
-        "frase_intro": "Abesteiiiçado! Olha o Tirulipa chegando no passinho do boxe!",
-        "frase_derrota": "Ai minha coluna! Chamo até o Seu Mininu pra me acudir!",
-    },
-    {
         "nome": "Rei Whind",
         "inspirado_em": "Whindersson Nunes",
         "cor": (170, 90, 210),
@@ -91,11 +50,10 @@ LUTADORES = [
         "fraqueza_golpe": "soco_alto",
         "recuperacao_fraqueza": 1.50,
         "probabilidades_golpes": {
-            "gancho_esquerdo": 0.25,
-            "gancho_direito": 0.25,
+            "gancho_esquerdo": 0.30,
+            "gancho_direito": 0.30,
             "soco_alto": 0.20,
-            "soco_baixo": 0.15,
-            "golpe_duplo": 0.15,
+            "soco_baixo": 0.20,
         },
         "frase_intro": "Vim lá do Piauí com luva de ouro! Bora ver se aguenta o Rei!",
         "frase_derrota": "Eita preula... Essa luta foi digna de estádio lotado! Valeu demais!",
@@ -103,14 +61,13 @@ LUTADORES = [
         "fase2_espera": 0.48,
         "fase2_aviso": 0.28,
         "fase2_dano": 16,
-        "fase2_fraqueza": "golpe_duplo",
+        "fase2_fraqueza": "soco_baixo",
         "fase2_recuperacao_fraqueza": 1.60,
         "fase2_probabilidades_golpes": {
-            "gancho_esquerdo": 0.15,
-            "gancho_direito": 0.15,
-            "soco_alto": 0.20,
-            "soco_baixo": 0.20,
-            "golpe_duplo": 0.30,
+            "gancho_esquerdo": 0.20,
+            "gancho_direito": 0.20,
+            "soco_alto": 0.30,
+            "soco_baixo": 0.30,
         },
         "fase2_frase": "Agora o bicho vai pegar! Modo Piauí ativado!"
     },
