@@ -1,4 +1,6 @@
-# Lógica e estado do jogador com esquivas completas (laterais, pulo e abaixar)
+from audio import audio
+
+# Lógica e estado do jogador com esquivas completas e efeitos sonoros sintetizados
 
 class Jogador:
     def __init__(self):
@@ -7,7 +9,7 @@ class Jogador:
         self.cooldown = 0.0
         self.soco_timer = 0.0
         self.timer_flash = 0.0
-        
+
         # Estados e cooldowns para pulo e abaixar
         self.abaixado = False
         self.pulando = False
@@ -15,9 +17,10 @@ class Jogador:
         self.cooldown_vertical = 0.0
 
     def levar_dano(self, valor):
-        """Aplica dano ao jogador e aciona o efeito de flash branco."""
+        """Aplica dano ao jogador, aciona flash branco e som de dano."""
         self.vida = max(0, self.vida - valor)
         self.timer_flash = 0.15
+        audio.tocar_som("dano_jogador")
 
     def socar(self, inimigo):
         """Desfere um soco contra o oponente."""
@@ -26,8 +29,10 @@ class Jogador:
         self.soco_timer = 0.15
         if inimigo.estado == "recuperacao":
             inimigo.levar_dano(8)
+            audio.tocar_som("soco_acerto")
             self.cooldown = 0.35
         else:
+            audio.tocar_som("soco_ar")
             self.cooldown = 0.85  # soco no ar: castigo maior
 
     def pular(self):

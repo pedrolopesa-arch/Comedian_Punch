@@ -1,4 +1,5 @@
 import random
+from audio import audio
 
 class Inimigo:
     def __init__(self, dados):
@@ -71,6 +72,7 @@ class Inimigo:
         self.golpe_atual = tipo_golpe
         self.tipo_aviso = tipo_golpe
         self.estado = "aviso"
+        audio.tocar_som("aviso_golpe")
 
         tempo_aviso_base = self.obter_parametro("aviso", "fase2_aviso") or 0.6
         if eh_duplo:
