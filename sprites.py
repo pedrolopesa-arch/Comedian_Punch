@@ -484,6 +484,14 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
     pos_x = cx + tremor_x
     pos_y = 175 + offset_respira + tremor_y
 
+    # Efeito visual de Aura Flamejante para a Fase 2 (Rei Whind no Modo Fúria)
+    if getattr(inimigo, "fase2_ativada", False):
+        raio_aura = int(95 + 8 * math.sin(tempo_jogo * 15.0))
+        surf_aura = pygame.Surface((raio_aura * 2, raio_aura * 2), pygame.SRCALPHA)
+        pygame.draw.circle(surf_aura, (255, 120, 20, 45), (raio_aura, raio_aura), raio_aura)
+        pygame.draw.circle(surf_aura, (255, 220, 50, 70), (raio_aura, raio_aura), int(raio_aura * 0.75))
+        tela.blit(surf_aura, surf_aura.get_rect(center=(pos_x, pos_y + 110)))
+
     # Escolhe a textura (normal ou flash branco se tomou dano recente)
     img_ini = sprites_ini["flash"] if getattr(inimigo, "timer_flash", 0) > 0 else sprites_ini["normal"]
     rect_ini = img_ini.get_rect(center=(pos_x, pos_y + 110))
@@ -491,13 +499,25 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
 
     # Efeito visual de estrelas de tontura quando vulnerável em recuperação
     if inimigo.estado == "recuperacao":
-        raio_orbita = 45
-        for i in range(3):
-            angulo = tempo_jogo * 6.0 + i * (2 * math.pi / 3)
+        num_estrelas = 5 if getattr(inimigo, "acertou_fraqueza", False) else 3
+        raio_orbita = 50 if getattr(inimigo, "acertou_fraqueza", False) else 40
+        for i in range(num_estrelas):
+            angulo = tempo_jogo * 7.0 + i * (2 * math.pi / num_estrelas)
             star_x = pos_x + math.cos(angulo) * raio_orbita
-            star_y = (pos_y + 10) + math.sin(angulo) * 14
-            pygame.draw.circle(tela, AMARELO_DESTAQUE, (int(star_x), int(star_y)), 6)
+            star_y = (pos_y + 10) + math.sin(angulo) * 16
+            pygame.draw.circle(tela, AMARELO_DESTAQUE, (int(star_x), int(star_y)), 7)
             pygame.draw.circle(tela, BRANCO, (int(star_x), int(star_y)), 3)
+
+        if getattr(inimigo, "acertou_fraqueza", False):
+            texto(tela, fontes["pequena"], "★ FRAQUEZA EXPLORADA! ★", (cx, pos_y - 25), AMARELO_VULNERAVEL)
+
+    # Banner de anúncio da Fase 2 do Rei Whind
+    if getattr(inimigo, "timer_aviso_fase2", 0) > 0:
+        escala_alerta = 1.0 + 0.1 * math.sin(tempo_jogo * 25.0)
+        fonte_alerta = pygame.font.Font(None, int(36 * escala_alerta))
+        pygame.draw.rect(tela, (180, 40, 20), (cx - 260, 100, 520, 42), border_radius=6)
+        pygame.draw.rect(tela, (255, 215, 0), (cx - 260, 100, 520, 42), 2, border_radius=6)
+        texto(tela, fonte_alerta, "MODO PIAUÍ ATIVADO! ATAQUES MAIS RÁPIDOS!", (cx, 121), BRANCO)
 
     # Indicador de aviso de golpe com suporte aos variados tipos de ataque
     if inimigo.estado == "aviso":

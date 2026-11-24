@@ -1,12 +1,5 @@
 import random
 
-# Tipos de golpes disponíveis no jogo:
-# - gancho_esquerdo: exige esquivar para a direita
-# - gancho_direito: exige esquivar para a esquerda
-# - soco_alto: exige abaixar
-# - soco_baixo: exige pular
-# - golpe_duplo: dois golpes em sequência rápida
-
 class Inimigo:
     def __init__(self, dados):
         self.dados = dados
@@ -16,49 +9,75 @@ class Inimigo:
         self.tempo = dados.get("espera", 1.0)
         self.lado = 0
         self.timer_flash = 0.0
-        
+
         # Controle de golpes e sequências
         self.golpe_atual = "gancho_esquerdo"
-        self.fila_golpes = []  # Para golpes duplos ou sequências
+        self.fila_golpes = []  # Para sequências de golpe duplo
         self.aviso_texto = "!"
         self.tipo_aviso = "gancho_esquerdo"
 
+        # Fraquezas e vulnerabilidade
+        self.golpe_anterior = None
+        self.acertou_fraqueza = False
+        self.eh_golpe_duplo_atual = False
+
+        # Mecânica especial de Segunda Fase (Rei Whind)
+        self.tem_fase2 = "fase2_espera" in dados
+        self.fase2_ativada = False
+        self.timer_aviso_fase2 = 0.0
+
     def levar_dano(self, valor):
-        """Aplica dano ao inimigo e aciona o flash branco."""
+        """Aplica dano ao oponente e verifica a transição para a Fase 2."""
         self.vida = max(0, self.vida - valor)
         self.timer_flash = 0.15
 
+        if self.tem_fase2 and not self.fase2_ativada and self.vida <= (self.vida_max / 2):
+            self.fase2_ativada = True
+            self.timer_aviso_fase2 = 2.0  # Exibe mensagem na tela
+
+    def obter_parametro(self, chave_normal, chave_fase2=None):
+        """Retorna o parâmetro correspondente à fase atual do lutador."""
+        if self.fase2_ativada and chave_fase2 and chave_fase2 in self.dados:
+            return self.dados[chave_fase2]
+        return self.dados.get(chave_normal)
+
     def sortear_proximo_golpe(self):
-        """Escolhe o próximo golpe com base no repertório do lutador."""
-        golpes_disponiveis = self.dados.get("golpes", ["gancho_esquerdo", "gancho_direito"])
-        escolha = random.choice(golpes_disponiveis)
-        
+        """Sorteia o golpe de acordo com a distribuição de probabilidades da fase."""
+        tabela = self.obter_parametro("probabilidades_golpes", "fase2_probabilidades_golpes")
+        if not tabela:
+            tabela = {"gancho_esquerdo": 0.5, "gancho_direito": 0.5}
+
+        golpes = list(tabela.keys())
+        pesos = list(tabela.values())
+        escolha = random.choices(golpes, weights=pesos, k=1)[0]
+
         if escolha == "golpe_duplo":
-            # Gera 2 golpes para a sequência
-            opcoes_sub = [g for g in golpes_disponiveis if g != "golpe_duplo"]
-            if not opcoes_sub:
-                opcoes_sub = ["gancho_esquerdo", "gancho_direito"]
-            g1 = random.choice(opcoes_sub)
-            g2 = random.choice(opcoes_sub)
+            # Gera 2 golpes para o combo rápido
+            opcoes_individuais = [g for g in golpes if g != "golpe_duplo"]
+            if not opcoes_individuais:
+                opcoes_individuais = ["gancho_esquerdo", "gancho_direito"]
+            g1 = random.choice(opcoes_individuais)
+            g2 = random.choice(opcoes_individuais)
             self.fila_golpes = [g1, g2]
+            self.eh_golpe_duplo_atual = True
             self.iniciar_golpe(self.fila_golpes.pop(0), eh_duplo=True)
         else:
             self.fila_golpes = []
+            self.eh_golpe_duplo_atual = False
             self.iniciar_golpe(escolha, eh_duplo=False)
 
     def iniciar_golpe(self, tipo_golpe, eh_duplo=False):
-        """Configura os parâmetros do golpe para o aviso e impacto."""
+        """Inicia a fase de aviso do golpe com velocidade da fase atual."""
         self.golpe_atual = tipo_golpe
         self.tipo_aviso = tipo_golpe
         self.estado = "aviso"
-        # Ajusta tempo de aviso (mais rápido se for golpe duplo ou lutador ágil)
-        tempo_base_aviso = self.dados.get("aviso", 0.6)
-        if eh_duplo:
-            self.tempo = max(0.28, tempo_base_aviso * 0.85)
-        else:
-            self.tempo = tempo_base_aviso
 
-        # Lado e representação visual
+        tempo_aviso_base = self.obter_parametro("aviso", "fase2_aviso") or 0.6
+        if eh_duplo:
+            self.tempo = max(0.25, tempo_aviso_base * 0.85)
+        else:
+            self.tempo = tempo_aviso_base
+
         if tipo_golpe == "gancho_esquerdo":
             self.lado = -1
             self.aviso_texto = "◄"
@@ -67,36 +86,43 @@ class Inimigo:
             self.aviso_texto = "►"
         elif tipo_golpe == "soco_alto":
             self.lado = 0
-            self.aviso_texto = "▼"  # Exige abaixar
+            self.aviso_texto = "▼"
         elif tipo_golpe == "soco_baixo":
             self.lado = 0
-            self.aviso_texto = "▲"  # Exige pular
+            self.aviso_texto = "▲"
 
     def verificar_acerto(self, jogador):
-        """Verifica se o jogador conseguiu desviar do golpe específico."""
+        """Avalia se o jogador esquivou e se atingiu a fraqueza do inimigo."""
         desviou = False
         if self.golpe_atual == "gancho_esquerdo":
-            # Golpe vindo da esquerda do inimigo (lado -1 da tela): jogador deve desviar para a direita (+1)
             desviou = (jogador.posicao == 1)
         elif self.golpe_atual == "gancho_direito":
-            # Golpe vindo da direita do inimigo (lado +1): jogador deve desviar para a esquerda (-1)
             desviou = (jogador.posicao == -1)
         elif self.golpe_atual == "soco_alto":
-            # Soco alto: jogador deve estar abaixado
             desviou = jogador.abaixado
         elif self.golpe_atual == "soco_baixo":
-            # Soco baixo: jogador deve estar pulando
             desviou = jogador.pulando
 
+        dano_golpe = self.obter_parametro("dano", "fase2_dano") or 10
+
         if not desviou:
-            jogador.levar_dano(self.dados.get("dano", 10))
+            jogador.levar_dano(dano_golpe)
+            self.acertou_fraqueza = False
             return False
-        return True
+        else:
+            # Jogador desviou com sucesso!
+            # Verifica se atingiu a fraqueza do oponente
+            fraqueza = self.obter_parametro("fraqueza_golpe", "fase2_fraqueza")
+            if (self.eh_golpe_duplo_atual and fraqueza == "golpe_duplo") or (self.golpe_atual == fraqueza):
+                self.acertou_fraqueza = True
+            return True
 
     def atualizar(self, dt, jogador):
-        """Máquina de estados da luta do adversário."""
+        """Atualização de tempo e transições de estado da máquina de combate."""
         self.tempo -= dt
         self.timer_flash = max(0.0, self.timer_flash - dt)
+        if self.timer_aviso_fase2 > 0:
+            self.timer_aviso_fase2 -= dt
 
         if self.tempo > 0:
             return
@@ -111,16 +137,23 @@ class Inimigo:
 
         elif self.estado == "ataque":
             if self.fila_golpes:
-                # Dispara o próximo golpe da combinação rápida
+                # Próximo ataque da sequência rápida
                 proximo = self.fila_golpes.pop(0)
                 self.iniciar_golpe(proximo, eh_duplo=True)
             else:
-                # Fim do ataque, entra no período de recuperação (vulnerável)
+                # Entra em recuperação (vulnerável para contra-ataque do jogador)
                 self.estado = "recuperacao"
-                # Tempo de vulnerabilidade configurável por lutador
-                tempo_recup = self.dados.get("tempo_recuperacao", 0.9)
+                if self.acertou_fraqueza:
+                    # Tempo estendido devido à fraqueza
+                    tempo_recup = self.obter_parametro("recuperacao_fraqueza", "fase2_recuperacao_fraqueza") or 1.6
+                else:
+                    tempo_recup = self.obter_parametro("tempo_recuperacao") or 0.85
+
                 self.tempo = tempo_recup
 
         elif self.estado == "recuperacao":
             self.estado = "espera"
-            self.tempo = self.dados.get("espera", 1.0)
+            self.acertou_fraqueza = False
+            self.eh_golpe_duplo_atual = False
+            tempo_espera = self.obter_parametro("espera", "fase2_espera") or 1.0
+            self.tempo = tempo_espera
