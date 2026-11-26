@@ -366,13 +366,15 @@ class GerenciadorAudio:
         self.atualizar_volume()
         return self.mutado
 
-    def tocar_som(self, nome):
+    def tocar_som(self, nome, volume_relativo=1.0):
         """Reproduz um efeito sonoro sintetizado."""
         if not self.inicializado or self.mutado:
             return
         som = self.sons.get(nome)
         if som:
-            som.play()
+            canal = som.play()
+            if canal:
+                canal.set_volume(max(0.0, min(1.0, volume_relativo)))
 
     def tocar_musica(self, tipo="normal"):
         """Inicia música tema em loop no canal dedicado."""

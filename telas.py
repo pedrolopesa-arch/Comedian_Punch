@@ -27,20 +27,31 @@ class TelaApresentacao:
         self.cor_tema = self.dados.get("cor", AMARELO_DESTAQUE)
 
         self.tempo = 0.0
-        self.duracao = 2.8
+        self.duracao = 4.0
         self.concluido = False
 
         # Carrega o retrato individual autêntico
         self.retrato = carregar_retrato_lutador(self.nome, largura_alvo=380, altura_alvo=440)
         self.tocou_som = False
+        self.animacao_taunt = inimigo.animacoes.get("taunt")
+        self.repeticoes_taunt = 0
+        if self.animacao_taunt:
+            self.animacao_taunt.resetar()
+            self.animacao_taunt.loop = False
 
     def pular(self):
         """Permite avançar após 0.8s se o jogador pressionar ESPAÇO ou ENTER."""
-        if self.tempo >= 0.8:
+        if self.tempo >= 3.5:
             self.concluido = True
 
     def atualizar(self, dt):
         self.tempo += dt
+        if self.animacao_taunt and self.repeticoes_taunt < 3:
+            self.animacao_taunt.atualizar(dt)
+            if self.animacao_taunt.finalizada:
+                self.repeticoes_taunt += 1
+                if self.repeticoes_taunt < 3:
+                    self.animacao_taunt.resetar()
         if not self.tocou_som:
             audio.tocar_som("aviso_golpe")
             self.tocou_som = True
@@ -104,6 +115,15 @@ class TelaApresentacao:
 
         # Inspiração / subtítulo
         texto(tela, fontes["media"], f"Inspirado em {self.inspirado}", (pos_info_x, cy + 15), BRANCO)
+
+        # Mostra a provocaÃ§Ã£o real enquanto a ficha do oponente permanece na tela.
+        frame_taunt = self.animacao_taunt.obter_frame() if self.animacao_taunt else None
+        if frame_taunt is not None:
+            fator = min(130 / frame_taunt.get_width(), 155 / frame_taunt.get_height(), 1.0)
+            tamanho = (max(1, int(frame_taunt.get_width() * fator)), max(1, int(frame_taunt.get_height() * fator)))
+            mini_taunt = pygame.transform.scale(frame_taunt, tamanho)
+            tela.blit(mini_taunt, mini_taunt.get_rect(center=(cx + 10, cy + 170)))
+            texto(tela, fontes["pequena"], "TAUNT", (cx + 10, cy + 265), self.cor_tema)
 
         # Vida e Dificuldade
         texto(tela, fontes["pequena"], f"HP: {self.dados['vida']}  |  Força: {self.dados.get('dano', 10)} DMG", (pos_info_x, cy + 55), CINZA_CLARO)
@@ -318,7 +338,6 @@ class Taunt:
 
     def atualizar(self, dt):
         self.tempo += dt
-
         # Gera flashes de plateia ocasionais
         if random.random() < 0.10:
             self.flashes.append({

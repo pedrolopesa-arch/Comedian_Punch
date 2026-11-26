@@ -518,6 +518,8 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
     pose_inimigo = inimigo.estado
     if inimigo.vida <= 0:
         pose_inimigo = "queda"
+    elif inimigo.estado == "recuperacao" and not getattr(inimigo, "atordoado", False):
+        pose_inimigo = "espera"
     elif inimigo.estado not in ("espera", "aviso", "ataque", "recuperacao"):
         pose_inimigo = "espera"
     elif inimigo.estado == "ataque":
@@ -558,7 +560,7 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
         tela.blit(img_ini, rect_ini)
 
     # Efeito visual de estrelas de tontura quando vulnerável em recuperação
-    if inimigo.estado == "recuperacao":
+    if getattr(inimigo, "atordoado", False):
         num_estrelas = 5 if getattr(inimigo, "acertou_fraqueza", False) else 3
         raio_orbita = 50 if getattr(inimigo, "acertou_fraqueza", False) else 40
         for i in range(num_estrelas):
@@ -577,7 +579,7 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
         fonte_alerta = pygame.font.Font(None, int(36 * escala_alerta))
         pygame.draw.rect(tela, (180, 40, 20), (cx - 260, 100, 520, 42), border_radius=6)
         pygame.draw.rect(tela, (255, 215, 0), (cx - 260, 100, 520, 42), 2, border_radius=6)
-        texto(tela, fonte_alerta, "MODO PIAUÍ ATIVADO! ATAQUES MAIS RÁPIDOS!", (cx, 121), BRANCO)
+        texto(tela, fonte_alerta, "SEGUNDA FASE! O REI WHIND AUMENTOU A PRESSÃO!", (cx, 121), BRANCO)
 
     # Indicador de aviso de golpe com suporte aos variados tipos de ataque
     if inimigo.estado == "aviso":

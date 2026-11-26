@@ -21,6 +21,10 @@ class Inimigo:
         # Fraquezas e vulnerabilidade
         self.golpe_anterior = None
         self.acertou_fraqueza = False
+        self.desviou_ultimo_golpe = False
+        self.atordoado = False
+        self.timer_atordoamento = 0.0
+        self.atordoamento_aplicado_nesta_abertura = False
         self.eh_golpe_duplo_atual = False
 
         # Mecânica especial de Segunda Fase (Rei Whind)
@@ -50,21 +54,53 @@ class Inimigo:
         """Atrasa o início do primeiro golpe em virtude de uma boa resposta no taunt."""
         self.tempo += segundos
 
-    def levar_dano(self, valor):
+    def levar_dano(self, valor, aplicar_atordoamento=False):
         """Aplica dano ao oponente e verifica a transição para a Fase 2."""
         self.vida = max(0, self.vida - valor)
         self.timer_flash = 0.18
         if "dano" in self.animacoes:
             self.definir_animacao("dano")
+            self.animacoes["dano"].resetar()
 
         if self.vida <= 0:
             self.estado = "queda"
+            self.atordoado = False
+            self.timer_atordoamento = 0.0
             if "queda" in self.animacoes:
                 self.definir_animacao("queda")
 
         if self.tem_fase2 and not self.fase2_ativada and self.vida <= (self.vida_max / 2):
             self.fase2_ativada = True
             self.timer_aviso_fase2 = 2.0  # Exibe mensagem na tela
+
+        if self.vida > 0 and self.estado == "recuperacao" and aplicar_atordoamento:
+            duracao = self.duracao_atordoamento_contra()
+            if duracao > 0:
+                self.atordoado = True
+                self.atordoamento_aplicado_nesta_abertura = True
+                self.timer_atordoamento = duracao
+                self.tempo = max(self.tempo, duracao)
+                if "recuperacao" in self.animacoes:
+                    self.definir_animacao("recuperacao")
+
+    def vida_critica_ativa(self):
+        """Retorna se o lutador estÃ¡ no trecho de vida que resiste a stun comum."""
+        if self.dados.get("vida_critica_apenas_fase2", False) and not self.fase2_ativada:
+            return False
+        limite = self.dados.get("limite_vida_critica", 0.45)
+        return self.vida <= self.vida_max * limite
+
+    def duracao_atordoamento_contra(self):
+        """Calcula o stun permitido apÃ³s esquiva e contra-ataque."""
+        if self.estado != "recuperacao" or self.atordoamento_aplicado_nesta_abertura or not self.desviou_ultimo_golpe:
+            return 0.0
+        critico = self.vida_critica_ativa()
+        if self.acertou_fraqueza:
+            chave = "duracao_atordoamento_fraqueza_critico" if critico else "duracao_atordoamento_fraqueza"
+            return self.dados.get(chave, 0.65 if critico else 1.8)
+        if critico:
+            return 0.0
+        return self.dados.get("duracao_atordoamento", 1.2)
 
     def obter_parametro(self, chave_normal, chave_fase2=None):
         """Retorna o parâmetro correspondente à fase atual do lutador."""
@@ -99,6 +135,10 @@ class Inimigo:
     def iniciar_golpe(self, tipo_golpe, eh_duplo=False):
         """Inicia a fase de aviso do golpe com velocidade da fase atual."""
         self.golpe_atual = tipo_golpe
+        self.desviou_ultimo_golpe = False
+        self.acertou_fraqueza = False
+        self.atordoado = False
+        self.timer_atordoamento = 0.0
         self.tipo_aviso = tipo_golpe
         self.estado = "aviso"
         audio.tocar_som("aviso_golpe")
@@ -145,8 +185,10 @@ class Inimigo:
         if not desviou:
             jogador.levar_dano(dano_golpe)
             self.acertou_fraqueza = False
+            self.desviou_ultimo_golpe = False
             return False
         else:
+            self.desviou_ultimo_golpe = True
             fraqueza = self.obter_parametro("fraqueza_golpe", "fase2_fraqueza")
             if (self.eh_golpe_duplo_atual and fraqueza == "golpe_duplo") or (self.golpe_atual == fraqueza):
                 self.acertou_fraqueza = True
@@ -156,6 +198,12 @@ class Inimigo:
         """Atualização de tempo, quadros de animação e transições de estado da máquina de combate."""
         self.tempo -= dt
         self.timer_flash = max(0.0, self.timer_flash - dt)
+        if self.atordoado:
+            self.timer_atordoamento = max(0.0, self.timer_atordoamento - dt)
+            if self.timer_atordoamento <= 0:
+                self.atordoado = False
+                if self.estado == "recuperacao":
+                    self.definir_animacao("espera")
         if self.timer_aviso_fase2 > 0:
             self.timer_aviso_fase2 -= dt
 
@@ -186,19 +234,26 @@ class Inimigo:
                 self.iniciar_golpe(proximo, eh_duplo=True)
             else:
                 self.estado = "recuperacao"
-                if "recuperacao" in self.animacoes:
-                    self.definir_animacao("recuperacao")
-                tempo_recup = self.obter_parametro("recuperacao_fraqueza", "fase2_recuperacao_fraqueza") if self.acertou_fraqueza else self.obter_parametro("tempo_recuperacao")
-                self.tempo = tempo_recup or 1.2
+                self.atordoado = False
+                self.atordoamento_aplicado_nesta_abertura = False
+                self.definir_animacao("espera")
+                self.tempo = self.obter_parametro("tempo_recuperacao") or 1.2
 
         elif self.estado == "recuperacao":
             self.estado = "espera"
             self.acertou_fraqueza = False
+            self.desviou_ultimo_golpe = False
+            self.atordoado = False
+            self.timer_atordoamento = 0.0
+            self.atordoamento_aplicado_nesta_abertura = False
             self.definir_animacao("espera")
             self.tempo = self.obter_parametro("espera", "fase2_espera") or 1.0
 
     def obter_frame_atual(self):
         """Retorna o quadro de imagem atual renderizado da animação."""
+        # Se um conjunto não tiver quadros de queda, deixa o renderer usar a pose de fallback.
+        if self.vida <= 0 and "queda" not in self.animacoes:
+            return None
         if self.animacao_atual in self.animacoes:
             flash = (self.timer_flash > 0)
             frame = self.animacoes[self.animacao_atual].obter_frame(flash=flash)

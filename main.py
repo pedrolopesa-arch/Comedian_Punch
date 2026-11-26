@@ -101,6 +101,7 @@ def main():
     confirmando_sair = False
     timer_intro = 2.8
     timer_vitoria = 3.0
+    timer_nocaute = 0.0
     tempo_jogo = 0.0
 
     while True:
@@ -166,10 +167,10 @@ def main():
                         confirmando_sair = True
                     elif evento.key in (pygame.K_UP, pygame.K_w):
                         opcao_menu = (opcao_menu - 1) % len(opcoes_menu)
-                        audio.tocar_som("soco_ar")
+                        audio.tocar_som("soco_ar", 0.16)
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
                         opcao_menu = (opcao_menu + 1) % len(opcoes_menu)
-                        audio.tocar_som("soco_ar")
+                        audio.tocar_som("soco_ar", 0.16)
                     elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                         audio.tocar_som("soco_acerto")
                         if opcao_menu == 0:  # START
@@ -241,7 +242,7 @@ def main():
                         if b.rect.collidepoint(evento.pos):
                             if opcao_menu != i:
                                 opcao_menu = i
-                                audio.tocar_som("soco_ar")
+                                audio.tocar_som("soco_ar", 0.16)
                 elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                     for i, b in enumerate(botoes_menu):
                         if b.rect.collidepoint(evento.pos):
@@ -425,10 +426,19 @@ def main():
                 audio.parar_musica()
                 audio.tocar_som("derrota")
             elif inimigo.vida <= 0:
-                estado = "vitoria_round"
-                timer_vitoria = 3.2
+                estado = "nocaute"
+                timer_nocaute = 1.5
                 audio.parar_musica()
                 audio.tocar_som("nocaute")
+
+        elif estado == "nocaute":
+            inimigo.atualizar(dt, jogador)
+            desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo)
+            desenhar_hud_audio(tela, fontes)
+            timer_nocaute -= dt
+            if timer_nocaute <= 0:
+                estado = "vitoria_round"
+                timer_vitoria = 7.0
 
         # 6. VITÓRIA DO ROUND
         elif estado == "vitoria_round":
@@ -437,10 +447,14 @@ def main():
 
             frame_derrota_real = inimigo.obter_frame_atual() if hasattr(inimigo, "obter_frame_atual") else None
             if frame_derrota_real is not None:
-                tela.blit(frame_derrota_real, frame_derrota_real.get_rect(center=(cx, 180)))
+                limite = (210, 300)
+                escala = min(limite[0] / frame_derrota_real.get_width(), limite[1] / frame_derrota_real.get_height(), 1.0)
+                figura_derrotada = pygame.transform.scale(frame_derrota_real, (int(frame_derrota_real.get_width() * escala), int(frame_derrota_real.get_height() * escala)))
+                tela.blit(figura_derrotada, figura_derrotada.get_rect(center=(cx + 300, 245)))
             else:
                 spr_derrota = obter_sprite_lutador(inimigo.dados["nome"], "queda")["normal"]
-                tela.blit(spr_derrota, spr_derrota.get_rect(center=(cx, 180)))
+                spr_derrota = pygame.transform.smoothscale(spr_derrota, (160, 210))
+                tela.blit(spr_derrota, spr_derrota.get_rect(center=(cx + 300, 245)))
 
             texto(tela, fontes["grande"], "VITÓRIA!", (cx, 270), (80, 240, 100))
             texto(tela, fontes["media"], f"{inimigo.dados['nome']} foi nocauteado!", (cx, 320))

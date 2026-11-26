@@ -63,7 +63,7 @@ class Jogador:
 
         # Sincronização de colisão do golpe
         if inimigo.estado == "recuperacao":
-            inimigo.levar_dano(8)
+            inimigo.levar_dano(8, aplicar_atordoamento=True)
             audio.tocar_som("soco_acerto")
             self.cooldown = 0.35
         else:
