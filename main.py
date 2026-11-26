@@ -1,4 +1,5 @@
 import sys
+import math
 import pygame
 
 from config import (
@@ -9,7 +10,7 @@ from config import (
 from jogador import Jogador
 from inimigo import Inimigo
 from lutadores import LUTADORES
-from sprites import desenhar_luta, texto, obter_sprite_lutador, obter_sprite_jogador
+from sprites import desenhar_luta, texto, obter_sprite_lutador, obter_sprite_jogador, desenhar_cenario_ringue
 from audio import audio
 from telas import Botao, Taunt, TelaApresentacao, tela_controles, desenhar_luva_cursor, carregar_logo
 
