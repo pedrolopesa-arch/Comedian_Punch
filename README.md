@@ -1,9 +1,6 @@
 # COMEDIAN PUNCH 🥊🎭
-*(Anteriormente Punch-Out dos Comediantes)*
 
-Um jogo estilo arcade retrô inspirado no clássico *Punch-Out!!*, desenvolvido em **Python 3** e **Pygame**. Enfrente caricaturas bem-humoradas e originais inspiradas em grandes nomes da comédia brasileira, culminando na épica batalha de duas fases contra o lendário chefe final **Rei Whind** (inspirado em Whindersson Nunes)!
-
-> **Nota de Desenvolvimento:** Todos os gráficos (sprites em pixel art) e áudios (efeitos sonoros e trilhas sonoras em onda quadrada chiptune) são **100% sintetizados por código**. Nenhuma mídia ou arquivo externo protegido é baixado, garantindo total conformidade de direitos autorais e independência de assets.
+Um jogo estilo arcade retrô inspirado no clássico *Punch-Out!!*, desenvolvido em **Python 3** e **Pygame**. Enfrente caricaturas bem-humoradas e originais inspiradas em grandes nomes da comédia brasileira, com animações ricas por quadros, retratos individuais clássicos de apresentação dos adversários e a batalha épica em duas fases contra o lendário chefe final **Rei Whind** (inspirado em Whindersson Nunes)!
 
 ---
 
@@ -13,7 +10,7 @@ Um jogo estilo arcade retrô inspirado no clássico *Punch-Out!!*, desenvolvido 
 - **Python 3.10+** instalado no sistema.
 
 ### Passo a passo
-1. Clone ou acesse a pasta do repositório:
+1. Acesse a pasta do projeto:
 ```bash
 cd teste-worktree
 ```
@@ -28,70 +25,101 @@ pip install -r requirements.txt
 python main.py
 ```
 
-4. Executar simulação automatizada sem janela (Modo Headless / Testes):
+4. Executar simulação automatizada e testes de animação/fluxo sem janela (Headless):
 ```bash
 python simular.py
 ```
 
 ---
 
+## 🎨 Sistema de Animações e Novos Sprites
+
+Todos os sprites fornecidos no pacote de atualização foram integrados com preservação das proporções originais e canal alfa (transparência):
+
+### 1. Personagem Principal (Jogador)
+Carregado a partir de `assets/jogador/` com controle individual de velocidade (FPS) por ação:
+- **Idle / Guarda**: ciclo de respiração e postura defensiva em `guarda` (6 quadros, 8 FPS).
+- **Agachamento**: esquiva vertical baixa em `agachar` (6 quadros, 12 FPS).
+- **Pulo**: esquiva vertical alta em `pulo` (6 quadros, 12 FPS).
+- **Esquivas Laterais**: desvios rápidos em `esquiva pra esquerda` e `esquiva direita` (6 quadros cada, 14 FPS).
+- **Soco Médio**: golpe direto em `soco meio` (6 quadros, 16 FPS).
+- **Soco Alto**: gancho superior em `soco alto` (6 quadros, 16 FPS).
+- **Dano**: reação ao impacto recebido em `dano` (6 quadros, 14 FPS, ininterrupto por comandos).
+- **Queda**: nocaute ao solo em `queda` (8 quadros, 10 FPS).
+
+### 2. Oponentes e Movimentação Própria
+- **Seu Porchat** (`assets/Porchat Sprite/`):
+  - Gancho direito (`sprites_gancho_7`, 7 quadros).
+  - Gancho esquerdo (`sprites_gancho_esquerda`, 7 quadros).
+  - Soco direto (`sprites_soco_8`, 8 quadros).
+  - Taunt / provocação com pulinhos e espera (`sprites_taunt_7`, 7 quadros).
+- **Mestre Gentili** (`assets/danilo sprite/`):
+  - Gancho direito (`sprites_grade_20/linha1_gancho_dir_*`, 4 quadros).
+  - Gancho esquerdo (`sprites_grade_20/linha2_gancho_esq_*`, 4 quadros).
+  - Soco baixo (`sprites_grade_20/linha4_soco_baixo_*`, 4 quadros).
+  - Soco alto (`sprites_grade_20/soco_alto_*`, 4 quadros).
+  - Taunt com luva apontada (`sprites_grade_20/linha5_taunt_*`, 4 quadros).
+  - Reação / Dano / Tontura (`sprites_reacao_6`, 6 quadros).
+  - Queda / Nocaute (`sprites_queda_7`, 7 quadros).
+- **Rei Whind** (`assets/wind sprites atualizado/`):
+  - Gancho direito (Linha 1, 4 quadros).
+  - Gancho esquerdo (Linha 2, 4 quadros).
+  - Soco alto (Linha 3, 4 quadros).
+  - Queda / Nocaute ao chão (Linha 4, 4 quadros).
+  - Soco baixo (Linha 5, 4 quadros).
+  - Taunt com holofote e aura (Linha 6, 4 quadros).
+  - Reação / Dano / Tontura (`sprites_lutador_amarelo_6`, 6 quadros).
+
+---
+
+## 🌟 Sistema de Apresentação dos Oponentes (Nova Funcionalidade)
+
+Antes de cada luta (e antes da provocação/taunt), é exibida uma **tela de apresentação com o retrato individual em destaque**:
+1. **Transição cinematográfica**: fundo do ringue escurecido com faixas gráficas na cor tema do adversário.
+2. **Entrada suave do retrato**: slide suave da esquerda com proporção original preservada e moldura arcade.
+3. **Identificação e status**: número da luta (ex: `LUTA 1 DE 3` ou `GRANDE FINAL`), nome do lutador em destaque, comediante inspirador e atributos numéricos (HP e dano).
+4. **Transição para a arena**: após ~2.8 segundos (ou pressionando `ESPAÇO`/`ENTER`), o jogo transiciona de forma fluida para a arena, onde o oponente entra e executa sua provocação (*taunt*), liberando os controles após a contagem de combate.
+
+### Mapeamento dos Retratos:
+- **Seu Porchat**: `assets/retrato sprite/3c025215-21d9-4d03-ae98-d9c539cf1d77.png`
+- **Mestre Gentili**: `assets/retrato sprite/Retrato de Boxeador Pixel-Art Retro.png`
+- **Rei Whind**: `assets/retrato sprite/4b714241-acd2-4e56-be9a-56bdf5c3a481.png`
+
+---
+
 ## 🎮 Controles
 
-### No Menu Inicial (Tela de Abertura)
-- **W / S** ou **Setas Cima / Baixo**: Navegar entre as opções (*START* / *CONTROLES* / *SAIR*).
-- **ENTER** ou **ESPAÇO**: Confirmar seleção.
-- **ESC**: Exibe confirmação de saída (*SAIR DO JOGO? S/N*).
-- **Clique com o Botão Esquerdo do Mouse**: Também navega e seleciona opções diretamente.
+### Menus e Apresentações
+- **W / S** ou **Setas Cima / Baixo**: Navegar no menu inicial (*START* / *CONTROLES* / *SAIR*).
+- **ENTER** ou **ESPAÇO**: Confirmar seleção / Avançar apresentação.
+- **ESC**: Confirmação para sair do jogo.
 - **F11**: Alternar modo Tela Cheia / Janela redimensionável.
 
-### Na Tela de Controles
-- **ESC**, **ENTER**, **ESPAÇO** ou clique no botão **VOLTAR**: Retorna à tela de abertura.
-
-### Durante a Provocação no Ringue (Taunt)
-- **ESPAÇO no '!' da provocação = responder e ganhar vantagem**:
-  - Pressionar no momento exato (janela ativa): **+10 ou +15 de vida** (máx 100), atrasa o 1º ataque do adversário e aciona aplausos e risadas da plateia.
-  - Pressionar antes do '!': **CEDO DEMAIS!** (sem bônus e soco travado por 0,5s no início).
-  - Sem pressionar: combate inicia normalmente.
-- **ENTER**: Pular provocação após 1 segundo (sem bônus).
+### Provocação no Ringue (Taunt)
+- **ESPAÇO no '!'**: responder e ganhar vantagem (+10/+15 HP e atraso no ataque adversário).
+- **Pressionar antes do '!'**: penalidade de resposta antecipada (soco travado por 0.5s).
+- **ENTER**: pular provocação após 1s.
 
 ### No Combate
 - **A / D** ou **Setas Esquerda / Direita**: Desviar lateralmente.
-  - Soco vindo da esquerda (◄) ➔ Esquive para a Direita (**D**).
-  - Soco vindo da direita (►) ➔ Esquive para a Esquerda (**A**).
-- **S** ou **Seta para Baixo**: Abaixar (esquiva de soco alto ▼).
-- **W** ou **Seta para Cima**: Pular (esquiva de soco baixo ▲).
-- **ESPAÇO** ou **J**: Desferir soco (apenas quando o oponente estiver em recuperação/vulnerável com estrelas girando!).
-- **P**: Pausar a partida / Retomar combate.
-- **M**: Ligar / Desligar o áudio (Modo Mudo).
-- **+** ou **-**: Aumentar / Diminuir o volume do jogo.
-- **ESC**: Retornar ao Menu Principal (na tela de pausa, derrota ou vitória).
+- **S** ou **Seta para Baixo**: Abaixar (esquiva de soco alto).
+- **W** ou **Seta para Cima**: Pular (esquiva de soco baixo).
+- **ESPAÇO** ou **J**: Desferir soco médio ou alto (quando o oponente estiver em recuperação).
+- **P**: Pausar a luta.
+- **M**: Ligar / Desligar som (Mudo).
+- **+** ou **-**: Ajustar volume.
+- **ESC**: Retornar ao menu inicial nas telas de pausa, vitória ou derrota.
 - **R**: Reiniciar após nocaute ou vitória.
 
 ---
 
-## 🥊 Os 3 Lutadores e a Ordem dos Combates
+## 📂 Arquivos Modificados e Adicionados
 
-A campanha oficial é composta exclusivamente por **3 combates sucessivos**, em ordem crescente de desafio:
-
-| Luta | Lutador | Inspiração | Golpes e Distribuição | Fraqueza Principal | Provocação (Taunt) |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Seu Porchat** | Fábio Porchat | • Gancho Esquerdo (50%)<br>• Gancho Direito (50%) | Esquivar do Gancho Esquerdo o deixa tonto por 1.7s | Duração: 3.0s \| Janela: 0.9s \| Bônus: +10 HP \| Atraso: 0.0s \| Entrada com bounce e pulinhos |
-| **2** | **Mestre Gentili** | Danilo Gentili | • Gancho Esquerdo (35%)<br>• Gancho Direito (35%)<br>• Soco Alto (30%) | Abaixar do Soco Alto o desequilibra por 1.8s | Duração: 3.5s \| Janela: 0.7s \| Bônus: +10 HP \| Atraso: 1.0s \| Deslize lateral e luva apontada |
-| **3** | **Rei Whind** *(Chefe Final)* | Whindersson Nunes | **Fase 1 (Vida > 50%):**<br>• Gancho Esquerdo (30%)<br>• Gancho Direito (30%)<br>• Soco Alto (20%)<br>• Soco Baixo (20%)<br><br>**Fase 2 - Modo Piauí (Vida ≤ 50%):**<br>• Gancho Esquerdo (20%)<br>• Gancho Direito (20%)<br>• Soco Alto (30%)<br>• Soco Baixo (30%) | **Fase 1:** Soco Alto (1.5s de tontura)<br>**Fase 2:** Pular do Soco Baixo o trava por 1.6s | Duração: 4.0s \| Janela: 0.5s \| Bônus: +15 HP \| Atraso: 1.0s \| Entrada com holofote e aura pulsante |
-
-> *Nota sobre lutadores extras:* Os dados de "Ventura Veloz" e "Tirulipa Turbo" estão preservados no arquivo `lutadores_extras.py` (lista `LUTADORES_EXTRAS`) para expansões futuras, sem que o jogo principal dependa deles.
-
----
-
-## 📂 Estrutura Modular do Código
-
-- `main.py`: Loop principal do jogo, máquina de estados (`menu`, `controles`, `intro`, `taunt`, `luta`, `vitoria_round`, `derrota`, `fim`) e tratamento de eventos.
-- `telas.py`: Componentes visuais retro reutilizáveis (`Botao`, `desenhar_luva_cursor`, `desenhar_tecla`), renderização da tela de `CONTROLES` com bloco "COMO LUTAR" e a classe `Taunt` (sequência interativa de provocação no ringue).
-- `jogador.py`: Mecânica e ações do jogador (vida, esquivas verticais e laterais, socos, penalidade de trava de soco e cooldowns).
-- `inimigo.py`: IA e máquina de estados dos oponentes, seleção ponderada de golpes, fraquezas, modo fúria (Fase 2) e aplicação de atraso no primeiro ataque.
-- `lutadores.py`: Configurações numéricas, atributos, probabilidades de golpes, falas cômicas e dados da provocação (`taunt`) dos 3 lutadores principais.
-- `lutadores_extras.py`: Dados arquivados de lutadores adicionais reservados para versões futuras (não importados na campanha).
-- `config.py`: Constantes globais (resolução 800x600, 60 FPS, paleta de cores, `TITULO`, `CREDITOS`, `TAUNT_PULAVEL`).
-- `sprites.py`: Geração procedural de pixel art dos personagens, poses de provocação (`intro`, `defesa`), compatibilidade para carregamento automático de assets de taunt externos se disponíveis, e cenário do ringue.
-- `audio.py`: Síntese procedural de ondas sonoras PCM (onda quadrada, ruído branco, modulações FM), incluindo efeitos para máquina de escrever (`bip_letra`), remate cômico (`badum_tss`), risadas chiptune, apito de início de luta e acertos/erros de resposta.
-- `simular.py`: Script de teste e simulação headless (SDL dummy) cobrindo navegação pelos menus e o ciclo completo de combate pelas 3 lutas e provocações.
+- `animacoes.py`: Módulo responsável pelo carregamento em cache, sequenciamento (`AnimacaoSequencia`) e mapeamento dos retratos e sprites dos personagens.
+- `jogador.py`: Integração com os 9 conjuntos de frames de animação, controle de estado e proteção contra interrupção de dano/queda.
+- `inimigo.py`: Integração com os conjuntos exclusivos de animação de Porchat, Gentili e Whind.
+- `sprites.py`: Suporte híbrido ao renderizador de combate (quadros reais de animação com preservação de silhueta e efeitos de flash/aura).
+- `telas.py`: Implementação da classe `TelaApresentacao` com animação de entrada do retrato e transição cinematográfica.
+- `main.py`: Inclusão do estado `"apresentacao"` antes do `"taunt"`, carregamento do logo oficial em HD e ciclo completo das 3 lutas.
+- `simular.py`: Teste de validação headless completo (apresentação, taunts, golpes, animações e nocautes).
+- `backup_sprites/`: Cópia de segurança dos arquivos originais antes da reformulação.

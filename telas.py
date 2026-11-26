@@ -5,6 +5,112 @@ import pygame
 from config import LARGURA, ALTURA, BRANCO, PRETO, CINZA_ESCURO, CINZA_CLARO, AMARELO_DESTAQUE, VERDE_VIDA, VERMELHO_VIDA, TAUNT_PULAVEL
 from audio import audio
 from sprites import obter_sprite_lutador, obter_sprite_jogador, texto, desenhar_cenario_ringue
+from animacoes import carregar_retrato_lutador
+
+
+class TelaApresentacao:
+    """Etapa 4 — Sistema de Apresentação dos Oponentes
+    Exibe o retrato individual do oponente em destaque antes da animação de taunt.
+    - Fundo escurecido com transição gradual (fade-in).
+    - Retrato do adversário em destaque respeitando a proporção original sem distorção.
+    - Nome do lutador e número da luta (ex: 'LUTA 1 DE 3').
+    - Frase de efeito ou subtítulo com estilo arcade retrô.
+    - Duração de 2.5 a 3.0 segundos com transição suave para a arena.
+    """
+    def __init__(self, inimigo, indice_luta, total_lutas):
+        self.inimigo = inimigo
+        self.indice_luta = indice_luta
+        self.total_lutas = total_lutas
+        self.dados = inimigo.dados
+        self.nome = self.dados["nome"]
+        self.inspirado = self.dados.get("inspirado_em", "")
+        self.cor_tema = self.dados.get("cor", AMARELO_DESTAQUE)
+
+        self.tempo = 0.0
+        self.duracao = 2.8
+        self.concluido = False
+
+        # Carrega o retrato individual autêntico
+        self.retrato = carregar_retrato_lutador(self.nome, largura_alvo=380, altura_alvo=440)
+        self.tocou_som = False
+
+    def pular(self):
+        """Permite avançar após 0.8s se o jogador pressionar ESPAÇO ou ENTER."""
+        if self.tempo >= 0.8:
+            self.concluido = True
+
+    def atualizar(self, dt):
+        self.tempo += dt
+        if not self.tocou_som:
+            audio.tocar_som("aviso_golpe")
+            self.tocou_som = True
+
+        if self.tempo >= self.duracao:
+            self.concluido = True
+
+    def desenhar(self, tela: pygame.Surface, fontes: dict):
+        cx = LARGURA // 2
+        cy = ALTURA // 2
+
+        # 1. Fundo do ringue escurecido
+        desenhar_cenario_ringue(tela)
+        fade_alpha = min(235, int((self.tempo / 0.5) * 235))
+        overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        overlay.fill((8, 8, 18, fade_alpha))
+        tela.blit(overlay, (0, 0))
+
+        # Faixas gráficas retrô de fundo com a cor temática do lutador
+        faixa_h = 240
+        surf_faixa = pygame.Surface((LARGURA, faixa_h), pygame.SRCALPHA)
+        surf_faixa.fill((*self.cor_tema[:3], 35))
+        tela.blit(surf_faixa, (0, cy - faixa_h // 2))
+
+        pygame.draw.line(tela, self.cor_tema, (0, cy - faixa_h // 2), (LARGURA, cy - faixa_h // 2), 3)
+        pygame.draw.line(tela, self.cor_tema, (0, cy + faixa_h // 2), (LARGURA, cy + faixa_h // 2), 3)
+
+        # 2. Retrato em destaque com animação de entrada (slide suave da esquerda para o centro)
+        prog_slide = min(1.0, self.tempo / 0.6)
+        # Ease out cubic
+        ease = 1.0 - math.pow(1.0 - prog_slide, 3)
+
+        pos_retrato_x = int(-200 + ease * 420)
+        pos_retrato_y = cy
+
+        if self.retrato is not None:
+            rect_ret = self.retrato.get_rect(center=(pos_retrato_x, pos_retrato_y))
+            # Moldura estilizada ao redor do retrato
+            moldura_rect = rect_ret.inflate(14, 14)
+            pygame.draw.rect(tela, (30, 30, 45), moldura_rect, border_radius=8)
+            pygame.draw.rect(tela, self.cor_tema, moldura_rect, 3, border_radius=8)
+            pygame.draw.rect(tela, BRANCO, moldura_rect.inflate(-4, -4), 1, border_radius=6)
+            tela.blit(self.retrato, rect_ret)
+        else:
+            # Fallback seguro caso imagem de retrato não esteja disponível
+            spr = obter_sprite_lutador(self.nome, "espera")["normal"]
+            tela.blit(spr, spr.get_rect(center=(pos_retrato_x, pos_retrato_y)))
+
+        # 3. Informações do adversário em destaque no lado direito
+        pos_info_x = int(LARGURA + 200 - ease * 430)
+
+        # Número da Luta / Fase
+        texto_luta = f"★ LUTA {self.indice_luta} DE {self.total_lutas} ★"
+        if "Whind" in self.nome:
+            texto_luta = f"★ GRANDE FINAL (CHEFE SUPREMO) ★"
+        texto(tela, fontes["media"], texto_luta, (pos_info_x, cy - 110), AMARELO_DESTAQUE)
+
+        # Nome imponente do personagem
+        fonte_nome = fontes["grande"]
+        texto(tela, fonte_nome, self.nome.upper(), (pos_info_x, cy - 45), self.cor_tema)
+
+        # Inspiração / subtítulo
+        texto(tela, fontes["media"], f"Inspirado em {self.inspirado}", (pos_info_x, cy + 15), BRANCO)
+
+        # Vida e Dificuldade
+        texto(tela, fontes["pequena"], f"HP: {self.dados['vida']}  |  Força: {self.dados.get('dano', 10)} DMG", (pos_info_x, cy + 55), CINZA_CLARO)
+
+        # Instrução sutil
+        texto(tela, fontes["pequena"], "Pressione ESPAÇO ou ENTER para avançar", (pos_info_x, cy + 115), (160, 160, 180))
+
 
 
 class Botao:
@@ -77,6 +183,29 @@ class Botao:
                 return True
             self.pressionado = False
         return False
+
+
+def carregar_logo():
+    """Carrega o logotipo oficial (assets/logo comedian punch/logo_hd.png ou assets/ui/logo.png)."""
+    caminhos = [
+        os.path.join("assets", "logo comedian punch", "logo_hd.png"),
+        os.path.join("assets", "ui", "logo.png")
+    ]
+    for c in caminhos:
+        if os.path.exists(c):
+            try:
+                logo = pygame.image.load(c)
+                if pygame.display.get_surface() is not None:
+                    logo = logo.convert_alpha()
+                largura_alvo = 520
+                escala = largura_alvo / logo.get_width()
+                nova_altura = int(logo.get_height() * escala)
+                return pygame.transform.smoothscale(logo, (largura_alvo, nova_altura))
+            except Exception:
+                pass
+
+    fonte = pygame.font.Font(None, 80)
+    return fonte.render('COMEDIAN PUNCH', True, AMARELO_DESTAQUE)
 
 
 def desenhar_luva_cursor(tela: pygame.Surface, x: int, y: int, espelhada: bool = False, tempo: float = 0.0):

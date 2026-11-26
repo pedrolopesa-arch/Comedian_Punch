@@ -11,7 +11,7 @@ from inimigo import Inimigo
 from lutadores import LUTADORES
 from sprites import desenhar_luta, texto, obter_sprite_lutador, obter_sprite_jogador
 from audio import audio
-from telas import Botao, Taunt, tela_controles, desenhar_luva_cursor
+from telas import Botao, Taunt, TelaApresentacao, tela_controles, desenhar_luva_cursor, carregar_logo
 
 
 def desenhar_balao_fala(tela, fontes, fala, autor, pos_y=380):
@@ -70,7 +70,7 @@ def main():
         "pequena": pygame.font.Font(None, 24),
     }
 
-    # Máquina de estados: "menu", "controles", "intro", "taunt", "luta", "vitoria_round", "derrota", "fim"
+    # Máquina de estados: "menu", "controles", "apresentacao", "intro", "taunt", "luta", "vitoria_round", "derrota", "fim"
     estado = "menu"
     opcao_menu = 0
     opcoes_menu = ["START", "CONTROLES", "SAIR"]
@@ -94,6 +94,7 @@ def main():
     indice = 0
     jogador = Jogador()
     inimigo = Inimigo(LUTADORES[indice])
+    apresentacao_atual = None
     taunt_atual = None
     pausado = False
     confirmando_sair = False
@@ -177,12 +178,18 @@ def main():
                             indice = 0
                             jogador = Jogador()
                             inimigo = Inimigo(LUTADORES[indice])
-                            estado = "intro"
-                            timer_intro = 2.8
+                            estado = "apresentacao"
+                            apresentacao_atual = TelaApresentacao(inimigo, indice + 1, len(LUTADORES))
                         elif opcao_menu == 1:  # CONTROLES
                             estado = "controles"
                         elif opcao_menu == 2:  # SAIR
                             confirmando_sair = True
+
+                # Eventos da Tela de Apresentação
+                elif estado == "apresentacao":
+                    if evento.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        if apresentacao_atual:
+                            apresentacao_atual.pular()
 
                 # Eventos da Tela de Controles
                 elif estado == "controles":
@@ -222,8 +229,8 @@ def main():
                         indice = 0
                         jogador = Jogador()
                         inimigo = Inimigo(LUTADORES[indice])
-                        estado = "intro"
-                        timer_intro = 2.8
+                        estado = "apresentacao"
+                        apresentacao_atual = TelaApresentacao(inimigo, indice + 1, len(LUTADORES))
                         audio.parar_musica()
                     elif evento.key == pygame.K_ESCAPE:
                         estado = "menu"
@@ -245,8 +252,8 @@ def main():
                                 indice = 0
                                 jogador = Jogador()
                                 inimigo = Inimigo(LUTADORES[indice])
-                                estado = "intro"
-                                timer_intro = 2.8
+                                estado = "apresentacao"
+                                apresentacao_atual = TelaApresentacao(inimigo, indice + 1, len(LUTADORES))
                             elif i == 1:
                                 estado = "controles"
                             elif i == 2:
@@ -293,9 +300,14 @@ def main():
             pygame.draw.line(tela, BRANCO, (40, 138), (LARGURA - 40, 138), 4)
             pygame.draw.line(tela, (50, 90, 220), (40, 156), (LARGURA - 40, 156), 4)
 
-            # Título principal
-            texto(tela, fontes["titulo"], TITULO, (cx, 55), AMARELO_DESTAQUE)
-            texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 95), BRANCO)
+            # Título principal / Logo
+            logo_img = carregar_logo()
+            if logo_img:
+                rect_logo = logo_img.get_rect(center=(cx, 75))
+                tela.blit(logo_img, rect_logo)
+            else:
+                texto(tela, fontes["titulo"], TITULO, (cx, 55), AMARELO_DESTAQUE)
+                texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 95), BRANCO)
 
             # Os 3 lutadores em fila respirando
             w_card, h_card = 120, 160
@@ -342,7 +354,19 @@ def main():
             tela_controles(tela, fontes, botao_voltar_controles, tempo_jogo)
             desenhar_hud_audio(tela, fontes)
 
-        # 3. INTRODUÇÃO DA LUTA (VERSUS)
+        # 3. SISTEMA DE APRESENTAÇÃO DO OPONENTE (RETRATO EM DESTAQUE)
+        elif estado == "apresentacao":
+            if apresentacao_atual:
+                apresentacao_atual.atualizar(dt)
+                apresentacao_atual.desenhar(tela, fontes)
+                desenhar_hud_audio(tela, fontes)
+
+                # Após a apresentação, transição suave para a arena com o taunt
+                if apresentacao_atual.concluido:
+                    estado = "taunt"
+                    taunt_atual = Taunt(inimigo, jogador)
+
+        # 4. INTRODUÇÃO DA LUTA (VERSUS CLÁSSICO)
         elif estado == "intro":
             timer_intro -= dt
             tela.fill(COR_INTRO)
@@ -359,7 +383,6 @@ def main():
             desenhar_hud_audio(tela, fontes)
 
             if timer_intro <= 0:
-                # Transita para a nova sequência de provocação (Taunt)
                 estado = "taunt"
                 taunt_atual = Taunt(inimigo, jogador)
 
@@ -421,8 +444,8 @@ def main():
                 else:
                     jogador.vida = min(100, jogador.vida + 35)
                     inimigo = Inimigo(LUTADORES[indice])
-                    estado = "intro"
-                    timer_intro = 2.8
+                    estado = "apresentacao"
+                    apresentacao_atual = TelaApresentacao(inimigo, indice + 1, len(LUTADORES))
 
         # 7. DERROTA DO JOGADOR
         elif estado == "derrota":

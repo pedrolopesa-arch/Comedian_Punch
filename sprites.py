@@ -421,8 +421,22 @@ def obter_sprite_jogador(pose="espera"):
 # Elementos de Interface e Cenário (Ringue de Boxe)
 # -------------------------------------------------------------
 def desenhar_cenario_ringue(tela):
-    """Renderiza a plateia e o ringue com iluminação e cordas."""
-    # Fundo escuro da arena com gradiente sutil
+    """Renderiza a plateia e o ringue com iluminação e cordas (suporte a assets/Arena/fundo_1.png)."""
+    caminho_fundo = os.path.join("assets", "Arena", "fundo_1.png")
+    if os.path.exists(caminho_fundo):
+        try:
+            if "_FUNDO_ARENA_SURF" not in globals():
+                global _FUNDO_ARENA_SURF
+                _fundo_carregado = pygame.image.load(caminho_fundo)
+                if pygame.display.get_surface() is not None:
+                    _fundo_carregado = _fundo_carregado.convert()
+                _FUNDO_ARENA_SURF = pygame.transform.scale(_fundo_carregado, (LARGURA, ALTURA))
+            tela.blit(_FUNDO_ARENA_SURF, (0, 0))
+            return
+        except Exception:
+            pass
+
+    # Fundo escuro da arena com gradiente sutil (fallback)
     tela.fill(COR_FUNDO)
 
     # Plateia sombreada ao fundo (silhuetas de espectadores)
@@ -495,7 +509,12 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
     cx = LARGURA // 2
 
     # 1. RENDERIZAÇÃO DO INIMIGO
-    # Identifica a pose atual do inimigo
+    # Verifica se o inimigo possui frame de animação real carregado
+    frame_real_ini = None
+    if hasattr(inimigo, "obter_frame_atual"):
+        frame_real_ini = inimigo.obter_frame_atual()
+
+    # Identifica a pose atual do inimigo (fallback)
     pose_inimigo = inimigo.estado
     if inimigo.vida <= 0:
         pose_inimigo = "queda"
@@ -529,10 +548,14 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
         pygame.draw.circle(surf_aura, (255, 220, 50, 70), (raio_aura, raio_aura), int(raio_aura * 0.75))
         tela.blit(surf_aura, surf_aura.get_rect(center=(pos_x, pos_y + 110)))
 
-    # Escolhe a textura (normal ou flash branco se tomou dano recente)
-    img_ini = sprites_ini["flash"] if getattr(inimigo, "timer_flash", 0) > 0 else sprites_ini["normal"]
-    rect_ini = img_ini.get_rect(center=(pos_x, pos_y + 110))
-    tela.blit(img_ini, rect_ini)
+    # Escolhe a textura (frame real de animação ou sprite gerado por código)
+    if frame_real_ini is not None:
+        rect_ini = frame_real_ini.get_rect(center=(pos_x, pos_y + 110))
+        tela.blit(frame_real_ini, rect_ini)
+    else:
+        img_ini = sprites_ini["flash"] if getattr(inimigo, "timer_flash", 0) > 0 else sprites_ini["normal"]
+        rect_ini = img_ini.get_rect(center=(pos_x, pos_y + 110))
+        tela.blit(img_ini, rect_ini)
 
     # Efeito visual de estrelas de tontura quando vulnerável em recuperação
     if inimigo.estado == "recuperacao":
@@ -582,7 +605,11 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
             texto(tela, fonte_dica, "PULE! (W / Seta Cima)", (cx, 360), AMARELO_DESTAQUE)
 
     # 2. RENDERIZAÇÃO DO JOGADOR (VISTO DE COSTAS)
-    # Define pose do jogador
+    frame_real_jog = None
+    if hasattr(jogador, "obter_frame_atual"):
+        frame_real_jog = jogador.obter_frame_atual()
+
+    # Define pose do jogador (fallback procedural)
     if getattr(jogador, "timer_flash", 0) > 0:
         pose_jogador = "dano"
     elif jogador.soco_timer > 0:
@@ -594,9 +621,6 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
     else:
         pose_jogador = "espera"
 
-    sprites_jog = obter_sprite_jogador(pose_jogador)
-    img_jog = sprites_jog["flash"] if getattr(jogador, "timer_flash", 0) > 0 else sprites_jog["normal"]
-
     # Offset lateral por posição (-1 esquerda, 0 centro, 1 direita)
     jx = cx + jogador.posicao * 130
     jy = 490
@@ -607,8 +631,14 @@ def desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo=0.0):
     elif pose_jogador == "abaixado":
         jy = 530
 
-    rect_jog = img_jog.get_rect(center=(jx, jy))
-    tela.blit(img_jog, rect_jog)
+    if frame_real_jog is not None:
+        rect_jog = frame_real_jog.get_rect(center=(jx, jy))
+        tela.blit(frame_real_jog, rect_jog)
+    else:
+        sprites_jog = obter_sprite_jogador(pose_jogador)
+        img_jog = sprites_jog["flash"] if getattr(jogador, "timer_flash", 0) > 0 else sprites_jog["normal"]
+        rect_jog = img_jog.get_rect(center=(jx, jy))
+        tela.blit(img_jog, rect_jog)
 
     # 3. HUD (INTERFACE SUPERIOR E INFERIOR)
     # Vida do Inimigo

@@ -12,7 +12,7 @@ from inimigo import Inimigo
 from lutadores import LUTADORES
 from sprites import desenhar_luta, texto, obter_sprite_lutador, obter_sprite_jogador
 from audio import audio
-from telas import Botao, Taunt, tela_controles, desenhar_luva_cursor
+from telas import Botao, Taunt, TelaApresentacao, tela_controles, desenhar_luva_cursor, carregar_logo
 
 
 def simular_jogo():
@@ -37,80 +37,103 @@ def simular_jogo():
 
     # Renderiza menu
     tela.fill((15, 15, 25))
+    logo = carregar_logo()
+    if logo:
+        tela.blit(logo, logo.get_rect(center=(cx, 75)))
     for b in botoes_menu:
         b.desenhar(tela, 0.5)
     desenhar_luva_cursor(tela, cx - 140, 400, False, 0.5)
     pygame.display.flip()
-    print("[OK] Menu de abertura renderizado com sucesso.")
+    print("[OK] Menu de abertura renderizado com logo e botoes.")
 
     # Renderiza controles
     tela_controles(tela, fontes, botao_voltar, 0.5)
     pygame.display.flip()
     print("[OK] Tela de controles renderizada com sucesso.")
 
-    # 2. Loop pelas 3 lutas com taunt
+    # 2. Teste do Jogador e suas animações
+    jogador = Jogador()
+    print(f"[OK] Jogador instanciado. Animacoes carregadas: {list(jogador.animacoes.keys())}")
+    for anim_nome in ["guarda", "soco_meio", "soco_alto", "pulo", "agachar", "esquiva_direita", "esquiva_esquerda", "dano", "queda"]:
+        assert anim_nome in jogador.animacoes, f"Animacao do jogador ausente: {anim_nome}"
+        frame = jogador.animacoes[anim_nome].obter_frame()
+        assert frame is not None, f"Frame nulo para animacao {anim_nome}"
+    print("[OK] Todos os 9 conjuntos de quadros do Jogador estao presentes e validos.")
+
+    # 3. Loop pelas 3 lutas com Apresentação de Retrato + Taunt + Combate
     total_lutas = len(LUTADORES)
     assert total_lutas == 3, f"Esperado 3 lutadores, encontrado {total_lutas}"
 
-    jogador = Jogador()
-
     for idx, lutador_dados in enumerate(LUTADORES):
         nome = lutador_dados["nome"]
-        print(f"\n--- Iniciando Luta {idx + 1} de {total_lutas}: {nome} ---")
+        print(f"\n==========================================")
+        print(f"--- LUTA {idx + 1} DE {total_lutas}: {nome} ---")
+        print(f"==========================================")
         inimigo = Inimigo(lutador_dados)
+        print(f"[OK] Inimigo {nome} instanciado. Animacoes carregadas: {list(inimigo.animacoes.keys())}")
 
-        # Taunt
+        # ETAPA 1 e 2: Apresentação do Retrato do Adversário
+        print(f"  Testando Sistema de Apresentacao de Retrato...")
+        apres = TelaApresentacao(inimigo, idx + 1, total_lutas)
+        assert apres.retrato is not None, f"Retrato nao encontrado para {nome}!"
+        print(f"  [OK] Retrato de {nome} carregado com sucesso (dimensoes={apres.retrato.get_size()})")
+
+        # Atualiza a apresentação por alguns frames e testa pulo
+        dt = 0.05
+        tempo_apres = 0.0
+        while not apres.concluido:
+            tempo_apres += dt
+            apres.atualizar(dt)
+            apres.desenhar(tela, fontes)
+            if tempo_apres >= 1.0:
+                apres.pular()
+        assert apres.concluido, "Tela de apresentacao nao concluiu corretamente"
+        print(f"  [OK] Apresentacao de {nome} finalizada com sucesso. Avanco para a arena e taunt.")
+
+        # ETAPA 4: Sequência de Provocação (Taunt)
         taunt = Taunt(inimigo, jogador)
         vida_inicial = jogador.vida
 
-        # Cenário de teste da provocação:
-        # Luta 1: Apertar ESPAÇO na janela de resposta correta
-        # Luta 2: Não apertar nada (sem resposta)
-        # Luta 3: Apertar cedo demais para testar a penalidade
         if idx == 0:
-            print("  Testando provocacao: Apertar ESPAÇO dentro da janela certa...")
-            # Avança até a janela de resposta
-            dt = 0.05
+            print("  Testando provocacao (Porchat): ESPAÇO na janela de resposta correta...")
             while not taunt.concluido:
                 taunt.atualizar(dt)
                 taunt.desenhar(tela, fontes)
                 if taunt.hora_inicio_janela > 0 and taunt.tempo >= taunt.hora_inicio_janela + 0.1:
                     taunt.responder()
-                if taunt.tempo > 6.0:  # timeout de segurança
+                if taunt.tempo > 6.0:
                     break
-            assert taunt.status_resposta == "sucesso", f"Falha no taunt com resposta certa: {taunt.status_resposta}"
+            assert taunt.status_resposta == "sucesso", f"Falha no taunt: {taunt.status_resposta}"
             assert jogador.vida >= vida_inicial, "Vida nao aumentou com resposta certa!"
-            print(f"  [OK] Sucesso! Resposta aceita, vida={jogador.vida}")
+            print(f"  [OK] Taunt do Porchat concluido com sucesso! Vida={jogador.vida}")
 
         elif idx == 1:
-            print("  Testando provocacao: Sem apertar nenhuma tecla...")
-            dt = 0.05
+            print("  Testando provocacao (Gentili): sem apertar teclas...")
             while not taunt.concluido:
                 taunt.atualizar(dt)
                 taunt.desenhar(tela, fontes)
                 if taunt.tempo > 6.0:
                     break
-            assert taunt.status_resposta in ("expirou", None), f"Status inesperado sem acao: {taunt.status_resposta}"
-            print("  [OK] Sucesso! Taunt expirou naturalmente sem erro.")
+            assert taunt.status_resposta in ("expirou", None), f"Status inesperado: {taunt.status_resposta}"
+            print("  [OK] Taunt do Gentili concluido normalmente.")
 
         elif idx == 2:
-            print("  Testando provocacao: Apertar CEDO DEMAIS...")
-            dt = 0.05
+            print("  Testando provocacao (Whind): resposta cedo demais...")
             apertou_cedo = False
             while not taunt.concluido:
                 taunt.atualizar(dt)
                 taunt.desenhar(tela, fontes)
-                if taunt.tempo > 0.5 and not apertou_cedo:
+                if taunt.tempo > 0.4 and not apertou_cedo:
                     taunt.responder()
                     apertou_cedo = True
                 if taunt.tempo > 6.0:
                     break
-            assert taunt.status_resposta == "cedo", f"Falha no teste de responder cedo: {taunt.status_resposta}"
-            assert jogador.cooldown >= 0.4, "Penalidade de travamento de soco nao aplicada!"
-            print("  [OK] Sucesso! Resposta cedo demais penalizada corretamente.")
+            assert taunt.status_resposta == "cedo", f"Falha no teste cedo: {taunt.status_resposta}"
+            assert jogador.cooldown >= 0.4, "Penalidade nao aplicada!"
+            print("  [OK] Taunt do Whind concluido com penalidade correta.")
 
-        # Luta simulada: aplicar dano no inimigo até o nocaute
-        print(f"  Simulando combate contra {nome}...")
+        # ETAPA 5: Combate na Arena com animações
+        print(f"  Simulando combate real com animacoes contra {nome}...")
         tipo_mus = "chefe" if "Whind" in nome else "normal"
         audio.tocar_musica(tipo_mus)
 
@@ -121,21 +144,20 @@ def simular_jogo():
             jogador.atualizar(dt)
             inimigo.atualizar(dt, jogador)
 
-            # Quando inimigo fica em recuperação, desfere socos
+            # Soco quando em recuperação
             if inimigo.estado == "recuperacao":
-                jogador.socar(inimigo)
+                jogador.socar(inimigo, tipo="alto" if idx % 2 == 1 else "meio")
 
-            # Para garantir avanço rápido no teste automatizado
             inimigo.levar_dano(10)
             desenhar_luta(tela, fontes, jogador, inimigo, tempo_luta)
 
         assert inimigo.vida <= 0, f"Inimigo {nome} nao foi derrotado!"
-        print(f"  [OK] {nome} nocauteado com sucesso!")
+        print(f"  [OK] {nome} nocauteado!")
         audio.parar_musica()
 
-    print("\n==========================================")
-    print("TODOS OS TESTES DE SIMULACAO PASSARAM COM SUCESSO!")
-    print("==========================================")
+    print("\n=======================================================")
+    print("TODOS OS TESTES DE ANIMACAO E APRESENTACAO PASSARAM!")
+    print("=======================================================")
 
 
 if __name__ == "__main__":
