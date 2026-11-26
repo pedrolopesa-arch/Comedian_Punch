@@ -35,6 +35,10 @@ class Jogador:
             audio.tocar_som("soco_ar")
             self.cooldown = 0.85  # soco no ar: castigo maior
 
+    def travar_soco(self, segundos):
+        """Trava o soco do jogador por uma penalidade (ex: responder cedo demais no taunt)."""
+        self.cooldown = max(self.cooldown, segundos)
+
     def pular(self):
         """Executa um pulo para desviar de golpes baixos."""
         if self.cooldown_vertical <= 0 and not self.abaixado and self.soco_timer <= 0:

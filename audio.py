@@ -76,6 +76,106 @@ def sintetizar_dano_jogador():
     return gerar_amostras_pcm(valores)
 
 
+def sintetizar_bip_letra():
+    """Bip curto e sutil para efeito máquina de escrever."""
+    duracao = 0.03
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        env = 1.0 - (i / total)
+        onda = 1.0 if math.sin(2 * math.pi * 750.0 * t) >= 0 else -1.0
+        valores.append(onda * env * 0.25)
+    return gerar_amostras_pcm(valores)
+
+
+def sintetizar_badum_tss():
+    """Efeito sonoro ba-dum-tss chiptune no remate da piada."""
+    # "Ba" (tom grave ~130Hz) + "Dum" (tom grave ~100Hz) + "Tss" (ruído metálico)
+    duracao = 0.55
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        val = 0.0
+        # Ba: 0.00 a 0.12s
+        if 0.0 <= t < 0.12:
+            t_loc = t
+            env = math.exp(-t_loc * 25.0)
+            onda = math.sin(2 * math.pi * 140.0 * t_loc)
+            val += onda * env * 0.7
+        # Dum: 0.12 a 0.26s
+        elif 0.12 <= t < 0.26:
+            t_loc = t - 0.12
+            env = math.exp(-t_loc * 22.0)
+            onda = math.sin(2 * math.pi * 110.0 * t_loc)
+            val += onda * env * 0.8
+        # Tss: 0.26 a 0.55s
+        elif t >= 0.26:
+            t_loc = t - 0.26
+            env = math.exp(-t_loc * 12.0)
+            ruido = random.uniform(-0.8, 0.8)
+            val += ruido * env * 0.5
+        valores.append(val)
+    return gerar_amostras_pcm(valores)
+
+
+def sintetizar_resposta_certa():
+    """Som alegre e triunfante ao acertar a resposta."""
+    duracao = 0.20
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        freq = 523.25 + (t / duracao) * 523.25  # C5 para C6
+        env = 1.0 - (i / total) * 0.5
+        onda = 1.0 if math.sin(2 * math.pi * freq * t) >= 0 else -1.0
+        valores.append(onda * env * 0.4)
+    return gerar_amostras_pcm(valores)
+
+
+def sintetizar_resposta_errada():
+    """Som de erro ou travamento ao responder antes da hora."""
+    duracao = 0.22
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        freq = 180.0 - (t / duracao) * 70.0  # queda grave
+        env = math.exp(-t * 10.0)
+        onda = 1.0 if math.sin(2 * math.pi * freq * t) >= 0 else -1.0
+        valores.append(onda * env * 0.5)
+    return gerar_amostras_pcm(valores)
+
+
+def sintetizar_apito():
+    """Apito ou sino de início de round (Preparar... Lutar!)."""
+    duracao = 0.35
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        env = math.exp(-t * 6.0)
+        onda = math.sin(2 * math.pi * 880.0 * t) + 0.3 * math.sin(2 * math.pi * 1760.0 * t)
+        valores.append(onda * env * 0.5)
+    return gerar_amostras_pcm(valores)
+
+
+def sintetizar_risada():
+    """Risadinha chiptune cômica."""
+    duracao = 0.4
+    total = int(TAXA_AMOSTRAGEM * duracao)
+    valores = []
+    for i in range(total):
+        t = i / TAXA_AMOSTRAGEM
+        ciclo = (t * 8.0) % 1.0
+        env = math.exp(-ciclo * 12.0)
+        freq = 400.0 if int(t * 8.0) % 2 == 0 else 500.0
+        onda = 1.0 if math.sin(2 * math.pi * freq * t) >= 0 else -1.0
+        valores.append(onda * env * 0.3)
+    return gerar_amostras_pcm(valores)
+
+
 def sintetizar_aviso_golpe():
     """Gera bip rápido de alerta em dois tons agudos."""
     duracao = 0.12
@@ -233,6 +333,12 @@ class GerenciadorAudio:
                 "derrota": pygame.mixer.Sound(buffer=sintetizar_derrota()),
                 "musica_luta": pygame.mixer.Sound(buffer=sintetizar_musica_luta()),
                 "musica_chefe": pygame.mixer.Sound(buffer=sintetizar_musica_chefe()),
+                "bip_letra": pygame.mixer.Sound(buffer=sintetizar_bip_letra()),
+                "badum_tss": pygame.mixer.Sound(buffer=sintetizar_badum_tss()),
+                "resposta_certa": pygame.mixer.Sound(buffer=sintetizar_resposta_certa()),
+                "resposta_errada": pygame.mixer.Sound(buffer=sintetizar_resposta_errada()),
+                "apito": pygame.mixer.Sound(buffer=sintetizar_apito()),
+                "risada": pygame.mixer.Sound(buffer=sintetizar_risada()),
             }
             self.atualizar_volume()
             self.inicializado = True

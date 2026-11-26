@@ -18,6 +18,15 @@ LUTADORES = [
         },
         "frase_intro": "Gente, mas já vai começar? Meu voo pro Rio sai daqui a pouco!",
         "frase_derrota": "Pelo amor de Deus, me cancelaram no ringue!",
+        "taunt": {
+            "duracao": 3.0,
+            "janela": 0.9,
+            "bonus_vida": 10,
+            "atraso_primeiro_ataque": 0.0,
+            "sprites": ["espera", "defesa"],
+            "efeito": "risada",
+            "frase": "Gente, mas já vai começar? Meu voo pro Rio sai daqui a pouco!",
+        },
     },
     {
         "nome": "Mestre Gentili",
@@ -37,6 +46,15 @@ LUTADORES = [
         },
         "frase_intro": "Agora no ringue com Danilo! Prepara o monólogo que lá vem soco.",
         "frase_derrota": "Tudo bem, a culpa é da bancada e dos roteiristas...",
+        "taunt": {
+            "duracao": 3.5,
+            "janela": 0.7,
+            "bonus_vida": 10,
+            "atraso_primeiro_ataque": 1.0,
+            "sprite": "intro",
+            "efeito": "dedo",
+            "frase": "Agora no ringue com Danilo! Prepara o monólogo que lá vem soco.",
+        },
     },
     {
         "nome": "Rei Whind",
@@ -69,6 +87,15 @@ LUTADORES = [
             "soco_alto": 0.30,
             "soco_baixo": 0.30,
         },
-        "fase2_frase": "Agora o bicho vai pegar! Modo Piauí ativado!"
+        "fase2_frase": "Agora o bicho vai pegar! Modo Piauí ativado!",
+        "taunt": {
+            "duracao": 4.0,
+            "janela": 0.5,
+            "bonus_vida": 15,
+            "atraso_primeiro_ataque": 1.0,
+            "sprite": "espera",
+            "efeito": "entrada",
+            "frase": "Vim lá do Piauí com luva de ouro! Bora ver se aguenta o Rei!",
+        },
     },
 ]

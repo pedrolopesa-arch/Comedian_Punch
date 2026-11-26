@@ -1,3 +1,4 @@
+import os
 import math
 import random
 import pygame
@@ -102,6 +103,8 @@ def desenhar_lutador_base(nome_lutador, pose="espera"):
         inclinacao_x = random.choice([-1, 1])
     elif pose == "golpe":
         offset_y = -2
+    elif pose in ("intro", "taunt", "defesa"):
+        offset_y = 0
     elif pose == "recuperacao":
         offset_y = 2
     elif pose == "queda":
@@ -266,6 +269,19 @@ def desenhar_lutador_base(nome_lutador, pose="espera"):
         pygame.draw.rect(surf, tom_pele, (cx + 2, corpo_y + 2, 8, 12))
         pygame.draw.circle(surf, cor_luvas, (cx + 8, corpo_y + 14), 9)
         pygame.draw.circle(surf, BRANCO, (cx + 6, corpo_y + 12), 2)  # Brilho
+    elif pose == "defesa":
+        # Guarda fechada com duas luvas cobrindo o queixo/peito
+        pygame.draw.rect(surf, tom_pele, (cx - 10, corpo_y + 2, 5, 12), border_radius=2)
+        pygame.draw.rect(surf, tom_pele, (cx + 5, corpo_y + 2, 5, 12), border_radius=2)
+        pygame.draw.ellipse(surf, cor_luvas, (cx - 9, corpo_y - 1, 9, 11))
+        pygame.draw.ellipse(surf, cor_luvas, (cx, corpo_y - 1, 9, 11))
+    elif pose in ("intro", "taunt"):
+        # Pose de provocação com luva apontada para a frente (gentili_b06_taunt)
+        pygame.draw.rect(surf, tom_pele, (cx - 15, corpo_y + 6, 5, 10))
+        pygame.draw.ellipse(surf, cor_luvas, (cx - 16, corpo_y + 8, 9, 9))
+        pygame.draw.rect(surf, tom_pele, (cx + 6, corpo_y + 4, 10, 5))
+        pygame.draw.ellipse(surf, cor_luvas, (cx + 14, corpo_y + 2, 10, 9))
+        pygame.draw.rect(surf, (255, 160, 40), (cx + 22, corpo_y + 4, 4, 3))
     elif pose == "recuperacao":
         # Guarda completamente baixa e aberta, vulnerável a contra-ataques
         pygame.draw.rect(surf, tom_pele, (cx - 17, corpo_y + 6, 5, 14), border_radius=2)
@@ -280,9 +296,30 @@ def obter_sprite_lutador(nome, pose="espera"):
     """Retorna o sprite cacheado do lutador ampliado em pixel art."""
     chave = (nome, pose)
     if chave not in _CACHE_SPRITES_LUTADORES:
-        surf_pixel = desenhar_lutador_base(nome, pose)
-        # Escala 4x: 48x64 -> 192x256
-        surf_ampliada = ampliar_pixel_art(surf_pixel, 4.5)
+        # Se for taunt e existir arquivo em assets/sprites/<lutador>/<lutador>_taunt.png, use-o
+        surf_custom = None
+        if pose in ("taunt", "intro"):
+            nome_slug = nome.lower().replace(" ", "_")
+            caminhos = [
+                os.path.join("assets", "sprites", nome_slug, f"{nome_slug}_taunt.png"),
+                os.path.join("assets", "sprites", nome, f"{nome}_taunt.png"),
+            ]
+            for c in caminhos:
+                if os.path.exists(c):
+                    try:
+                        carregada = pygame.image.load(c).convert_alpha()
+                        surf_custom = pygame.transform.scale(carregada, (216, 288))
+                        break
+                    except Exception:
+                        pass
+
+        if surf_custom:
+            surf_ampliada = surf_custom
+        else:
+            surf_pixel = desenhar_lutador_base(nome, pose)
+            # Escala 4.5x: 48x64 -> 216x288
+            surf_ampliada = ampliar_pixel_art(surf_pixel, 4.5)
+
         surf_flash = criar_sprite_silhueta_branca(surf_ampliada)
         _CACHE_SPRITES_LUTADORES[chave] = {
             "normal": surf_ampliada,

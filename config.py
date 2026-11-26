@@ -1,9 +1,18 @@
 # Constantes de configuração do jogo
 
+# Título da janela
+TITULO = "COMEDIAN PUNCH"
+
+# Créditos exibidos no rodapé
+CREDITOS = "© 2026 COMEDIAN PUNCH"
+
 # Dimensões da janela
 LARGURA = 800
 ALTURA = 600
 FPS = 60
+
+# Configurações de gameplay
+TAUNT_PULAVEL = True
 
 # Paleta de cores (RGB)
 BRANCO = (255, 255, 255)

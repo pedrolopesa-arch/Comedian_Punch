@@ -27,6 +27,10 @@ class Inimigo:
         self.fase2_ativada = False
         self.timer_aviso_fase2 = 0.0
 
+    def aplicar_atraso_primeiro_ataque(self, segundos):
+        """Atrasa o início do primeiro golpe em virtude de uma boa resposta no taunt."""
+        self.tempo += segundos
+
     def levar_dano(self, valor):
         """Aplica dano ao oponente e verifica a transição para a Fase 2."""
         self.vida = max(0, self.vida - valor)

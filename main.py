@@ -3,13 +3,15 @@ import pygame
 
 from config import (
     LARGURA, ALTURA, FPS, COR_INTRO, COR_DERROTA, COR_VITORIA,
-    AMARELO_DESTAQUE, BRANCO, CINZA_CLARO, CINZA_ESCURO, PRETO, VERDE_VIDA, VERMELHO_VIDA
+    AMARELO_DESTAQUE, BRANCO, CINZA_CLARO, CINZA_ESCURO, PRETO, VERDE_VIDA, VERMELHO_VIDA,
+    TITULO, CREDITOS
 )
 from jogador import Jogador
 from inimigo import Inimigo
 from lutadores import LUTADORES
 from sprites import desenhar_luta, texto, obter_sprite_lutador, obter_sprite_jogador
 from audio import audio
+from telas import Botao, Taunt, tela_controles, desenhar_luva_cursor
 
 
 def desenhar_balao_fala(tela, fontes, fala, autor, pos_y=380):
@@ -33,32 +35,33 @@ def desenhar_hud_audio(tela, fontes):
     texto(tela, fontes["pequena"], status_som, (LARGURA - 110, 18), cor)
 
 
-def desenhar_tela_pausa(tela, fontes):
-    """Renderiza a sobreposição estilizada de pausa."""
+def desenhar_tela_pausa(tela, fontes, botao_continuar, botao_sair):
+    """Renderiza a sobreposição estilizada de pausa usando a classe Botao."""
     cx = LARGURA // 2
     cy = ALTURA // 2
 
     overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-    overlay.fill((10, 10, 20, 190))
+    overlay.fill((10, 10, 20, 195))
     tela.blit(overlay, (0, 0))
 
-    painel = pygame.Rect(cx - 240, cy - 150, 480, 300)
+    painel = pygame.Rect(cx - 240, cy - 165, 480, 330)
     pygame.draw.rect(tela, (25, 25, 40), painel, border_radius=12)
     pygame.draw.rect(tela, AMARELO_DESTAQUE, painel, 3, border_radius=12)
 
-    texto(tela, fontes["grande"], "PAUSA", (cx, cy - 80), AMARELO_DESTAQUE)
-    texto(tela, fontes["media"], "LUTA SUSPENSA", (cx, cy - 25), BRANCO)
+    texto(tela, fontes["grande"], "PAUSA", (cx, cy - 100), AMARELO_DESTAQUE)
+    texto(tela, fontes["media"], "LUTA SUSPENSA", (cx, cy - 45), BRANCO)
 
-    texto(tela, fontes["pequena"], "[P] Continuar Combate", (cx, cy + 30), VERDE_VIDA)
-    texto(tela, fontes["pequena"], "[M] Ligar / Desligar Som (Mudo)", (cx, cy + 60), CINZA_CLARO)
-    texto(tela, fontes["pequena"], "[+/-] Ajustar Volume do Áudio", (cx, cy + 85), CINZA_CLARO)
-    texto(tela, fontes["pequena"], "[ESC] Voltar ao Menu Principal", (cx, cy + 115), (255, 120, 120))
+    botao_continuar.desenhar(tela)
+    botao_sair.desenhar(tela)
+
+    texto(tela, fontes["pequena"], "[M] Ligar / Desligar Som (Mudo)", (cx, cy + 95), CINZA_CLARO)
+    texto(tela, fontes["pequena"], "[+/-] Ajustar Volume do Áudio", (cx, cy + 120), CINZA_CLARO)
 
 
 def main():
     pygame.init()
-    tela = pygame.display.set_mode((LARGURA, ALTURA))
-    pygame.display.set_caption("Punch-Out dos Comediantes")
+    tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.RESIZABLE)
+    pygame.display.set_caption(TITULO)
     relogio = pygame.time.Clock()
     fontes = {
         "titulo": pygame.font.Font(None, 62),
@@ -67,15 +70,33 @@ def main():
         "pequena": pygame.font.Font(None, 24),
     }
 
-    # Máquina de estados: "menu", "intro", "luta", "vitoria_round", "derrota", "fim"
+    # Máquina de estados: "menu", "controles", "intro", "taunt", "luta", "vitoria_round", "derrota", "fim"
     estado = "menu"
-    opcao_menu = 0  # 0: Jogar, 1: Sair
-    opcoes_menu = ["JOGAR", "SAIR"]
+    opcao_menu = 0
+    opcoes_menu = ["START", "CONTROLES", "SAIR"]
+
+    cx = LARGURA // 2
+
+    # Botões do Menu Inicial
+    botoes_menu = [
+        Botao("START", fontes["media"], pygame.Rect(cx - 130, 395, 260, 44)),
+        Botao("CONTROLES", fontes["media"], pygame.Rect(cx - 130, 448, 260, 44)),
+        Botao("SAIR", fontes["media"], pygame.Rect(cx - 130, 501, 260, 44)),
+    ]
+
+    # Botão Voltar da tela de controles
+    botao_voltar_controles = Botao("VOLTAR", fontes["media"], pygame.Rect(cx - 100, 485, 200, 40))
+
+    # Botões da tela de pausa
+    botao_continuar_pausa = Botao("CONTINUAR (P)", fontes["pequena"], pygame.Rect(cx - 130, ALTURA // 2 + 10, 260, 35))
+    botao_sair_pausa = Botao("SAIR PARA O MENU (ESC)", fontes["pequena"], pygame.Rect(cx - 130, ALTURA // 2 + 55, 260, 35))
 
     indice = 0
     jogador = Jogador()
     inimigo = Inimigo(LUTADORES[indice])
+    taunt_atual = None
     pausado = False
+    confirmando_sair = False
     timer_intro = 2.8
     timer_vitoria = 3.0
     tempo_jogo = 0.0
@@ -93,7 +114,14 @@ def main():
                 pygame.quit()
                 sys.exit()
 
+            if evento.type == pygame.VIDEORESIZE:
+                tela = pygame.display.set_mode((evento.w, evento.h), pygame.RESIZABLE)
+
             if evento.type == pygame.KEYDOWN:
+                # F11: Alternar Tela Cheia
+                if evento.key == pygame.K_F11:
+                    pygame.display.toggle_fullscreen()
+
                 # Controles globais de áudio
                 if evento.key == pygame.K_m:
                     audio.alternar_mudo()
@@ -111,32 +139,65 @@ def main():
                         tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
                         audio.tocar_musica(tipo_mus)
 
-                # Se estiver pausado, ESC retorna ao menu
-                if pausado and evento.key == pygame.K_ESCAPE:
-                    pausado = False
-                    estado = "menu"
-                    audio.parar_musica()
+                # Se estiver pausado
+                if pausado:
+                    if evento.key == pygame.K_ESCAPE:
+                        pausado = False
+                        estado = "menu"
+                        audio.parar_musica()
+                        continue
+                    elif evento.key == pygame.K_p:
+                        pausado = False
+                        tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
+                        audio.tocar_musica(tipo_mus)
+                        continue
+
+                # Confirmação de SAIR na tela de abertura
+                if estado == "menu" and confirmando_sair:
+                    if evento.key in (pygame.K_s, pygame.K_y):
+                        pygame.quit()
+                        sys.exit()
+                    elif evento.key in (pygame.K_n, pygame.K_ESCAPE):
+                        confirmando_sair = False
                     continue
 
                 # Eventos do Menu Inicial
                 if estado == "menu":
-                    if evento.key in (pygame.K_UP, pygame.K_w):
+                    if evento.key == pygame.K_ESCAPE:
+                        confirmando_sair = True
+                    elif evento.key in (pygame.K_UP, pygame.K_w):
                         opcao_menu = (opcao_menu - 1) % len(opcoes_menu)
                         audio.tocar_som("soco_ar")
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
                         opcao_menu = (opcao_menu + 1) % len(opcoes_menu)
                         audio.tocar_som("soco_ar")
                     elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
-                        if opcao_menu == 0:  # Jogar
+                        audio.tocar_som("soco_acerto")
+                        if opcao_menu == 0:  # START
                             indice = 0
                             jogador = Jogador()
                             inimigo = Inimigo(LUTADORES[indice])
                             estado = "intro"
                             timer_intro = 2.8
-                            audio.tocar_som("aviso_golpe")
-                        elif opcao_menu == 1:  # Sair
-                            pygame.quit()
-                            sys.exit()
+                        elif opcao_menu == 1:  # CONTROLES
+                            estado = "controles"
+                        elif opcao_menu == 2:  # SAIR
+                            confirmando_sair = True
+
+                # Eventos da Tela de Controles
+                elif estado == "controles":
+                    if evento.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                        audio.tocar_som("soco_ar")
+                        estado = "menu"
+
+                # Eventos do Taunt (Sequência de provocação)
+                elif estado == "taunt":
+                    if evento.key in (pygame.K_SPACE, pygame.K_j):
+                        if taunt_atual:
+                            taunt_atual.responder()
+                    elif evento.key == pygame.K_RETURN:
+                        if taunt_atual:
+                            taunt_atual.pular()
 
                 # Eventos durante o Combate
                 elif estado == "luta" and not pausado:
@@ -147,7 +208,7 @@ def main():
                     elif evento.key in (pygame.K_s, pygame.K_DOWN):
                         jogador.abaixar()
 
-                # Avançar apresentação rapidamente
+                # Avançar apresentação Versus rapidamente
                 elif estado == "intro" and evento.key in (pygame.K_SPACE, pygame.K_RETURN):
                     timer_intro = 0.0
 
@@ -168,81 +229,120 @@ def main():
                         estado = "menu"
                         audio.parar_musica()
 
-            # Suporte ao clique do mouse no Menu Inicial
-            if evento.type == pygame.MOUSEBUTTONDOWN and estado == "menu" and evento.button == 1:
-                mx, my = evento.pos
-                if 270 <= mx <= 530:
-                    if 385 <= my <= 435:
-                        opcao_menu = 0
-                        indice = 0
-                        jogador = Jogador()
-                        inimigo = Inimigo(LUTADORES[indice])
-                        estado = "intro"
-                        timer_intro = 2.8
-                        audio.tocar_som("aviso_golpe")
-                    elif 445 <= my <= 495:
-                        pygame.quit()
-                        sys.exit()
+            # Suporte a mouse no Menu Inicial
+            if estado == "menu" and not confirmando_sair:
+                if evento.type == pygame.MOUSEMOTION:
+                    for i, b in enumerate(botoes_menu):
+                        if b.rect.collidepoint(evento.pos):
+                            if opcao_menu != i:
+                                opcao_menu = i
+                                audio.tocar_som("soco_ar")
+                elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                    for i, b in enumerate(botoes_menu):
+                        if b.rect.collidepoint(evento.pos):
+                            audio.tocar_som("soco_acerto")
+                            if i == 0:
+                                indice = 0
+                                jogador = Jogador()
+                                inimigo = Inimigo(LUTADORES[indice])
+                                estado = "intro"
+                                timer_intro = 2.8
+                            elif i == 1:
+                                estado = "controles"
+                            elif i == 2:
+                                confirmando_sair = True
+
+            # Mouse na tela de Controles
+            elif estado == "controles":
+                if botao_voltar_controles.tratar_evento(evento):
+                    audio.tocar_som("soco_ar")
+                    estado = "menu"
+
+            # Mouse na tela de Pausa
+            if pausado:
+                if botao_continuar_pausa.tratar_evento(evento):
+                    pausado = False
+                    tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
+                    audio.tocar_musica(tipo_mus)
+                elif botao_sair_pausa.tratar_evento(evento):
+                    pausado = False
+                    estado = "menu"
+                    audio.parar_musica()
 
         # ---------------------------------------------------------
         # ATUALIZAÇÃO E RENDERIZAÇÃO POR ESTADO
         # ---------------------------------------------------------
         if pausado:
-            desenhar_tela_pausa(tela, fontes)
+            desenhar_tela_pausa(tela, fontes, botao_continuar_pausa, botao_sair_pausa)
             desenhar_hud_audio(tela, fontes)
             pygame.display.flip()
             continue
 
-        # 1. MENU INICIAL
+        # 1. MENU INICIAL (TELA DE ABERTURA)
         if estado == "menu":
             tela.fill((15, 15, 25))
 
-            # Detalhes visuais do menu: ringue estilizado no topo
-            pygame.draw.line(tela, (220, 50, 50), (40, 140), (LARGURA - 40, 140), 4)
-            pygame.draw.line(tela, BRANCO, (40, 160), (LARGURA - 40, 160), 4)
-            pygame.draw.line(tela, (50, 90, 220), (40, 180), (LARGURA - 40, 180), 4)
+            # Fundo escurecido da arena
+            desenhar_cenario_ringue(tela)
+            overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+            overlay.fill((10, 10, 20, 140))
+            tela.blit(overlay, (0, 0))
+
+            # Cordas e luzes do topo
+            pygame.draw.line(tela, (220, 50, 50), (40, 120), (LARGURA - 40, 120), 4)
+            pygame.draw.line(tela, BRANCO, (40, 138), (LARGURA - 40, 138), 4)
+            pygame.draw.line(tela, (50, 90, 220), (40, 156), (LARGURA - 40, 156), 4)
 
             # Título principal
-            texto(tela, fontes["titulo"], "PUNCH-OUT DOS COMEDIANTES", (cx, 65), AMARELO_DESTAQUE)
-            texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 105), BRANCO)
+            texto(tela, fontes["titulo"], TITULO, (cx, 55), AMARELO_DESTAQUE)
+            texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 95), BRANCO)
 
-            # Exibição dos 3 lutadores atuais da jornada
+            # Os 3 lutadores em fila respirando
             w_card, h_card = 120, 160
+            offset_respiro = int(math.sin(tempo_jogo * 4.0) * 3)
+
             spr_porchat = pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "espera")["normal"], (w_card, h_card))
             spr_gentili = pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (w_card, h_card))
             spr_whind = pygame.transform.scale(obter_sprite_lutador("Rei Whind", "espera")["normal"], (w_card, h_card))
 
-            # Disposição dos 3 lutadores lado a lado
             posicoes_x = [cx - 240, cx, cx + 240]
-            tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 230)))
-            tela.blit(spr_gentili, spr_gentili.get_rect(center=(posicoes_x[1], 230)))
-            tela.blit(spr_whind, spr_whind.get_rect(center=(posicoes_x[2], 230)))
+            tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 215 + offset_respiro)))
+            tela.blit(spr_gentili, spr_gentili.get_rect(center=(posicoes_x[1], 215 - offset_respiro)))
+            tela.blit(spr_whind, spr_whind.get_rect(center=(posicoes_x[2], 215 + offset_respiro)))
 
-            texto(tela, fontes["pequena"], "1. Seu Porchat", (posicoes_x[0], 320), (230, 180, 60))
-            texto(tela, fontes["pequena"], "2. Mestre Gentili", (posicoes_x[1], 320), (90, 140, 220))
-            texto(tela, fontes["pequena"], "3. Rei Whind (Chefe)", (posicoes_x[2], 320), (170, 90, 210))
+            texto(tela, fontes["pequena"], "1. Seu Porchat", (posicoes_x[0], 305), (230, 180, 60))
+            texto(tela, fontes["pequena"], "2. Mestre Gentili", (posicoes_x[1], 305), (90, 140, 220))
+            texto(tela, fontes["pequena"], "3. Rei Whind (Chefe)", (posicoes_x[2], 305), (170, 90, 210))
 
-            # Opções do menu centralizadas abaixo dos 3 lutadores
-            for i, opt in enumerate(opcoes_menu):
-                y_opt = 410 + i * 58
-                selecionado = (i == opcao_menu)
-                cor_fundo = (50, 70, 120) if selecionado else (30, 30, 45)
-                cor_borda = AMARELO_DESTAQUE if selecionado else (70, 70, 90)
-                cor_txt = AMARELO_DESTAQUE if selecionado else BRANCO
+            # Menu com botões retro-pixel
+            for i, btn in enumerate(botoes_menu):
+                btn.selecionado = (i == opcao_menu)
+                btn.desenhar(tela, tempo_jogo)
 
-                btn_rect = pygame.Rect(cx - 130, y_opt - 22, 260, 46)
-                pygame.draw.rect(tela, cor_fundo, btn_rect, border_radius=8)
-                pygame.draw.rect(tela, cor_borda, btn_rect, 2, border_radius=8)
+                # Cursor de luva de boxe animado
+                if btn.selecionado:
+                    desenhar_luva_cursor(tela, btn.rect.left - 10, btn.rect.centery, espelhada=False, tempo=tempo_jogo)
+                    desenhar_luva_cursor(tela, btn.rect.right + 38, btn.rect.centery, espelhada=True, tempo=tempo_jogo)
 
-                marcador = "► " if selecionado else ""
-                texto(tela, fontes["media"], f"{marcador}{opt}", (cx, y_opt), cor_txt)
+            # Diálogo de confirmação de saída (se acionado por ESC)
+            if confirmando_sair:
+                surf_conf = pygame.Surface((360, 100), pygame.SRCALPHA)
+                surf_conf.fill((10, 10, 20, 240))
+                tela.blit(surf_conf, (cx - 180, 370))
+                pygame.draw.rect(tela, (255, 60, 60), (cx - 180, 370, 360, 100), 2, border_radius=6)
+                texto(tela, fontes["media"], "SAIR DO JOGO?", (cx, 400), AMARELO_DESTAQUE)
+                texto(tela, fontes["pequena"], "[S] SIM     |     [N] NÃO", (cx, 435), BRANCO)
 
-            # Instruções e rodapé
-            texto(tela, fontes["pequena"], "Use W/S ou Setas para navegar e ENTER / ESPAÇO para confirmar", (cx, 545), CINZA_CLARO)
-            texto(tela, fontes["pequena"], "100% Procedural | Código e Áudio Sintetizados", (cx, 575), (140, 140, 160))
+            # Rodapé e Créditos
+            texto(tela, fontes["pequena"], CREDITOS, (cx, 575), (140, 140, 160))
             desenhar_hud_audio(tela, fontes)
 
-        # 2. INTRODUÇÃO DA LUTA
+        # 2. TELA DE CONTROLES
+        elif estado == "controles":
+            tela_controles(tela, fontes, botao_voltar_controles, tempo_jogo)
+            desenhar_hud_audio(tela, fontes)
+
+        # 3. INTRODUÇÃO DA LUTA (VERSUS)
         elif estado == "intro":
             timer_intro -= dt
             tela.fill(COR_INTRO)
@@ -255,15 +355,27 @@ def main():
             texto(tela, fontes["pequena"], f"Luta {indice + 1} de {len(LUTADORES)}", (cx, 355), CINZA_CLARO)
 
             desenhar_balao_fala(tela, fontes, inimigo.dados["frase_intro"], inimigo.dados["nome"], 400)
-            texto(tela, fontes["pequena"], "Pressione ESPAÇO ou ENTER para lutar!", (cx, 520), CINZA_CLARO)
+            texto(tela, fontes["pequena"], "Pressione ESPAÇO ou ENTER para avançar!", (cx, 520), CINZA_CLARO)
             desenhar_hud_audio(tela, fontes)
 
             if timer_intro <= 0:
-                estado = "luta"
-                tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
-                audio.tocar_musica(tipo_mus)
+                # Transita para a nova sequência de provocação (Taunt)
+                estado = "taunt"
+                taunt_atual = Taunt(inimigo, jogador)
 
-        # 3. COMBATE EM TEMPO REAL
+        # 4. PROVOCAÇÃO NO RINGUE (TAUNT)
+        elif estado == "taunt":
+            if taunt_atual:
+                taunt_atual.atualizar(dt)
+                taunt_atual.desenhar(tela, fontes)
+                desenhar_hud_audio(tela, fontes)
+
+                if taunt_atual.concluido:
+                    estado = "luta"
+                    tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
+                    audio.tocar_musica(tipo_mus)
+
+        # 5. COMBATE EM TEMPO REAL
         elif estado == "luta":
             # Leitura contínua das teclas de esquiva lateral
             teclas = pygame.key.get_pressed()
@@ -286,7 +398,7 @@ def main():
                 audio.parar_musica()
                 audio.tocar_som("nocaute")
 
-        # 4. VITÓRIA DO ROUND
+        # 6. VITÓRIA DO ROUND
         elif estado == "vitoria_round":
             timer_vitoria -= dt
             tela.fill((15, 25, 20))
@@ -312,7 +424,7 @@ def main():
                     estado = "intro"
                     timer_intro = 2.8
 
-        # 5. DERROTA DO JOGADOR
+        # 7. DERROTA DO JOGADOR
         elif estado == "derrota":
             tela.fill(COR_DERROTA)
             texto(tela, fontes["grande"], "NOCAUTE!", (cx, 230), (255, 80, 80))
@@ -320,7 +432,7 @@ def main():
             texto(tela, fontes["pequena"], "Pressione [R] para tentar novamente  |  [ESC] Voltar ao Menu", (cx, 360), CINZA_CLARO)
             desenhar_hud_audio(tela, fontes)
 
-        # 6. VITÓRIA FINAL / CAMPEÃO
+        # 8. VITÓRIA FINAL / CAMPEÃO (DERROTOU REI WHIND)
         elif estado == "fim":
             tela.fill(COR_VITORIA)
             texto(tela, fontes["grande"], "CAMPEÃO SUPREMO!", (cx, 210), AMARELO_DESTAQUE)
