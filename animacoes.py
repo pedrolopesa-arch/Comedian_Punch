@@ -145,7 +145,6 @@ def carregar_sprites_porchat(escala=2.1):
         "gancho_esquerdo": ("assets/Porchat Sprite/sprites_gancho_esquerda", 12.0, False),
         "soco": ("assets/Porchat Sprite/sprites_soco_8", 14.0, False),
         "taunt": ("assets/Porchat Sprite/sprites_taunt_7", 10.0, True),
-        "espera": ("assets/Porchat Sprite/sprites_taunt_7", 6.0, True),  # Taunt leve como espera
     }
     animacoes = {}
     for acao, (pasta, fps, loop) in pastas.items():
@@ -160,6 +159,22 @@ def carregar_sprites_porchat(escala=2.1):
                         frames.append(pygame.transform.scale(img, (w, h)))
         if frames:
             animacoes[acao] = AnimacaoSequencia(frames, fps=fps, loop=loop)
+
+    # Guarda neutra durante a luta (espera/idle) usando a postura de combate erguida (soco_01 e soco_02)
+    # NÃO usa taunt durante a luta!
+    pasta_soco = "assets/Porchat Sprite/sprites_soco_8"
+    if os.path.exists(pasta_soco):
+        frames_espera = []
+        for arq in ["soco_01.png", "soco_02.png", "soco_01.png"]:
+            c = os.path.join(pasta_soco, arq)
+            img = carregar_imagem(c)
+            if img:
+                w = int(img.get_width() * escala)
+                h = int(img.get_height() * escala)
+                frames_espera.append(pygame.transform.scale(img, (w, h)))
+        if frames_espera:
+            animacoes["espera"] = AnimacaoSequencia(frames_espera, fps=3.5, loop=True)
+
     return animacoes
 
 
@@ -174,7 +189,7 @@ def carregar_sprites_danilo(escala=1.0):
         "gancho_esquerdo": (["linha2_gancho_esq_01.png", "linha2_gancho_esq_02.png", "linha2_gancho_esq_03.png", "linha2_gancho_esq_04.png"], 12.0, False),
         "soco_baixo": (["linha4_soco_baixo_01.png", "linha4_soco_baixo_02.png", "linha4_soco_baixo_03.png", "linha4_soco_baixo_04.png"], 12.0, False),
         "taunt": (["linha5_taunt_01.png", "linha5_taunt_02.png", "linha5_taunt_03.png", "linha5_taunt_04.png"], 8.0, True),
-        "espera": (["linha5_taunt_01.png", "linha5_taunt_02.png"], 4.0, True),
+        "espera": (["linha1_gancho_dir_01.png", "linha2_gancho_esq_01.png"], 3.0, True),
         "soco_alto": (["soco_alto_01.png", "soco_alto_02.png", "soco_alto_03.png", "soco_alto_04.png"], 12.0, False),
     }
     for acao, (arquivos, fps, loop) in grupos_grade.items():
@@ -227,6 +242,8 @@ def carregar_sprites_whind(escala=1.0):
     animacoes = {}
 
     # Mapeamento das 6 linhas de 4 colunas
+    # Linha 1 = Gancho Direito, Linha 2 = Gancho Esquerdo, Linha 3 = Soco Alto,
+    # Linha 4 = Queda, Linha 5 = Soco Baixo, Linha 6 = Taunt exclusivo
     mapeamento_linhas = {
         "gancho_direito": (1, 12.0, False),  # Linha 1
         "gancho_esquerdo": (2, 12.0, False), # Linha 2
@@ -234,7 +251,6 @@ def carregar_sprites_whind(escala=1.0):
         "queda": (4, 9.0, False),            # Linha 4 (tombo ao chão)
         "soco_baixo": (5, 12.0, False),      # Linha 5
         "taunt": (6, 8.0, True),             # Linha 6 (pose com holofote/provocação)
-        "espera": (6, 4.0, True),            # Frames iniciais de L6 como espera
     }
 
     for acao, (lin, fps, loop) in mapeamento_linhas.items():
@@ -250,6 +266,18 @@ def carregar_sprites_whind(escala=1.0):
                 frames.append(pygame.transform.scale(img, (w, h)))
         if frames:
             animacoes[acao] = AnimacaoSequencia(frames, fps=fps, loop=loop)
+
+    # Guarda neutra durante a luta (espera/idle) usando a postura inicial de combate (L1_C1 e L2_C1)
+    frames_w_espera = []
+    for nome_arq in ["sprite_01_L1_C1.png", "sprite_05_L2_C1.png"]:
+        c = os.path.join(folder, nome_arq)
+        img = carregar_imagem(c)
+        if img:
+            w = int(img.get_width() * escala)
+            h = int(img.get_height() * escala)
+            frames_w_espera.append(pygame.transform.scale(img, (w, h)))
+    if frames_w_espera:
+        animacoes["espera"] = AnimacaoSequencia(frames_w_espera, fps=3.0, loop=True)
 
     # Reação / Dano / Tontura (sprites_lutador_amarelo_6)
     pasta_amarelo = os.path.join(folder, "sprites_lutador_amarelo_6")

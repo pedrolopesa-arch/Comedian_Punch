@@ -435,10 +435,18 @@ class Taunt:
             pygame.draw.circle(surf_aura, (255, 215, 0, 40), (raio_aura, raio_aura), raio_aura)
             tela.blit(surf_aura, surf_aura.get_rect(center=(pos_x, pos_y + 110)))
 
-        # Desenha sprite do lutador
-        spr = obter_sprite_lutador(nome, pose)["normal"]
-        rect_spr = spr.get_rect(center=(pos_x, pos_y + 110))
-        tela.blit(spr, rect_spr)
+        # Desenha sprite do lutador com animação real de Taunt
+        frame_taunt_real = None
+        if hasattr(self.inimigo, "animacoes") and "taunt" in self.inimigo.animacoes:
+            frame_taunt_real = self.inimigo.animacoes["taunt"].obter_frame()
+
+        if frame_taunt_real is not None:
+            rect_spr = frame_taunt_real.get_rect(center=(pos_x, pos_y + 110))
+            tela.blit(frame_taunt_real, rect_spr)
+        else:
+            spr = obter_sprite_lutador(nome, pose)["normal"]
+            rect_spr = spr.get_rect(center=(pos_x, pos_y + 110))
+            tela.blit(spr, rect_spr)
 
         # Efeito de brilho na luva do Gentili no remate
         if "Gentili" in nome and self.tocou_badum:
@@ -447,9 +455,16 @@ class Taunt:
                 pygame.draw.circle(tela, AMARELO_DESTAQUE, (pos_x + 95, pos_y + 115), 10)
                 pygame.draw.circle(tela, BRANCO, (pos_x + 95, pos_y + 115), 5)
 
-        # 3. Jogador: imóvel, de costas, esperando
-        spr_jog = obter_sprite_jogador("espera")["normal"]
-        tela.blit(spr_jog, spr_jog.get_rect(center=(cx, 490)))
+        # 3. Jogador: imóvel, de costas, esperando (usando novo sprite em guarda)
+        frame_jog_real = None
+        if hasattr(self.jogador, "obter_frame_atual"):
+            frame_jog_real = self.jogador.obter_frame_atual()
+
+        if frame_jog_real is not None:
+            tela.blit(frame_jog_real, frame_jog_real.get_rect(center=(cx, 490)))
+        else:
+            spr_jog = obter_sprite_jogador("espera")["normal"]
+            tela.blit(spr_jog, spr_jog.get_rect(center=(cx, 490)))
 
         # 4. Balão de fala pixel art (fundo creme, borda escura, rabicho)
         if self.tempo > self.tempo_entrada and self.letras_reveladas > 0:
@@ -621,20 +636,28 @@ def tela_controles(tela: pygame.Surface, fontes: dict, botao_voltar: Botao, temp
     # Bloco "COMO LUTAR" com 3 mini-ilustrações reais reduzidas
     texto(tela, fontes["media"], "COMO LUTAR", (cx, 338), AMARELO_DESTAQUE)
 
-    # Ilustração 1: Luva armada / aviso
-    spr_aviso = pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "aviso")["normal"], (60, 80))
+    # Ilustração 1: Porchat golpe/aviso
+    from animacoes import carregar_sprites_porchat, carregar_sprites_danilo, carregar_sprites_whind
+    _p_temp = carregar_sprites_porchat()
+    _d_temp = carregar_sprites_danilo()
+    _w_temp = carregar_sprites_whind()
+
+    f1 = _p_temp["gancho_direito"].obter_frame() if "gancho_direito" in _p_temp else None
+    spr_aviso = pygame.transform.scale(f1, (60, 80)) if f1 else pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "aviso")["normal"], (60, 80))
     tela.blit(spr_aviso, (cx - 310, 360))
     texto(tela, fontes["pequena"], "1. Luva armada:", (cx - 160, 380), AMARELO_DESTAQUE)
     texto(tela, fontes["pequena"], "Desvie para o lado oposto", (cx - 160, 405), BRANCO)
 
     # Ilustração 2: Soco alto = abaixar / soco baixo = pular
-    spr_recup = pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (60, 80))
+    f2 = _d_temp["espera"].obter_frame() if "espera" in _d_temp else None
+    spr_recup = pygame.transform.scale(f2, (60, 80)) if f2 else pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (60, 80))
     tela.blit(spr_recup, (cx - 50, 360))
     texto(tela, fontes["pequena"], "2. Golpes Especiais:", (cx + 70, 380), AMARELO_DESTAQUE)
     texto(tela, fontes["pequena"], "Soco alto = S | Baixo = W", (cx + 70, 405), BRANCO)
 
     # Ilustração 3: Tonto = socar agora!
-    spr_tonto = pygame.transform.scale(obter_sprite_lutador("Rei Whind", "recuperacao")["normal"], (60, 80))
+    f3 = _w_temp["recuperacao"].obter_frame() if "recuperacao" in _w_temp else None
+    spr_tonto = pygame.transform.scale(f3, (60, 80)) if f3 else pygame.transform.scale(obter_sprite_lutador("Rei Whind", "recuperacao")["normal"], (60, 80))
     tela.blit(spr_tonto, (cx + 180, 360))
     texto(tela, fontes["pequena"], "3. Oponente Tonto:", (cx + 255, 380), VERDE_VIDA)
     texto(tela, fontes["pequena"], "Estrelas = SOCAR AGORA!", (cx + 255, 405), (255, 230, 100))

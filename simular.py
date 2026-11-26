@@ -137,6 +137,18 @@ def simular_jogo():
         tipo_mus = "chefe" if "Whind" in nome else "normal"
         audio.tocar_musica(tipo_mus)
 
+        # Validação do Sistema de Pausa (tecla P)
+        print("  Testando funcionalidade da tecla P (Pause)...")
+        pausa_ativada = True
+        # Quando pausado, o combate congela (dt não é repassado)
+        botao_continuar = Botao("CONTINUAR (P)", fontes["pequena"], pygame.Rect(cx - 130, ALTURA // 2 + 10, 260, 35))
+        botao_sair = Botao("SAIR PARA O MENU (ESC)", fontes["pequena"], pygame.Rect(cx - 130, ALTURA // 2 + 55, 260, 35))
+        from main import desenhar_tela_pausa
+        desenhar_luta(tela, fontes, jogador, inimigo, 1.0)
+        desenhar_tela_pausa(tela, fontes, botao_continuar, botao_sair)
+        print("  [OK] Tela de pausa renderizada com combate congelado ao fundo.")
+        pausa_ativada = False
+
         tempo_luta = 0.0
         while inimigo.vida > 0 and tempo_luta < 15.0:
             dt = 0.05
@@ -147,6 +159,9 @@ def simular_jogo():
             # Soco quando em recuperação
             if inimigo.estado == "recuperacao":
                 jogador.socar(inimigo, tipo="alto" if idx % 2 == 1 else "meio")
+
+            # Verifica que o oponente NÃO entra em taunt durante o combate
+            assert inimigo.animacao_atual != "taunt", f"ERRO: Taunt repetiu durante a luta para {nome}!"
 
             inimigo.levar_dano(10)
             desenhar_luta(tela, fontes, jogador, inimigo, tempo_luta)

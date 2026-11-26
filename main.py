@@ -132,27 +132,24 @@ def main():
                 elif evento.key in (pygame.K_MINUS, pygame.K_KP_MINUS):
                     audio.ajustar_volume(-0.1)
 
-                # Controle de Pausa durante a luta
-                if estado == "luta" and evento.key == pygame.K_p:
+                # Controle de Pausa durante a luta ou taunt
+                if evento.key == pygame.K_p and estado in ("luta", "taunt"):
                     pausado = not pausado
                     if pausado:
                         audio.parar_musica()
                     else:
-                        tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
-                        audio.tocar_musica(tipo_mus)
+                        if estado == "luta":
+                            tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
+                            audio.tocar_musica(tipo_mus)
+                    continue
 
-                # Se estiver pausado
+                # Se estiver pausado, processa apenas os comandos da tela de pausa
                 if pausado:
                     if evento.key == pygame.K_ESCAPE:
                         pausado = False
                         estado = "menu"
                         audio.parar_musica()
-                        continue
-                    elif evento.key == pygame.K_p:
-                        pausado = False
-                        tipo_mus = "chefe" if "Whind" in inimigo.dados["nome"] else "normal"
-                        audio.tocar_musica(tipo_mus)
-                        continue
+                    continue
 
                 # Confirmação de SAIR na tela de abertura
                 if estado == "menu" and confirmando_sair:
@@ -281,6 +278,8 @@ def main():
         # ATUALIZAÇÃO E RENDERIZAÇÃO POR ESTADO
         # ---------------------------------------------------------
         if pausado:
+            # Mantém a cena do combate congelada sob a tela de pausa
+            desenhar_luta(tela, fontes, jogador, inimigo, tempo_jogo)
             desenhar_tela_pausa(tela, fontes, botao_continuar_pausa, botao_sair_pausa)
             desenhar_hud_audio(tela, fontes)
             pygame.display.flip()
@@ -310,13 +309,22 @@ def main():
                 texto(tela, fontes["titulo"], TITULO, (cx, 55), AMARELO_DESTAQUE)
                 texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 95), BRANCO)
 
-            # Os 3 lutadores em fila respirando
+            # Os 3 lutadores em fila respirando (usando os novos sprites autênticos)
             w_card, h_card = 120, 160
             offset_respiro = int(math.sin(tempo_jogo * 4.0) * 3)
 
-            spr_porchat = pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "espera")["normal"], (w_card, h_card))
-            spr_gentili = pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (w_card, h_card))
-            spr_whind = pygame.transform.scale(obter_sprite_lutador("Rei Whind", "espera")["normal"], (w_card, h_card))
+            # Carrega frames atualizados dos 3 lutadores
+            ini_porchat_temp = Inimigo(LUTADORES[0])
+            ini_gentili_temp = Inimigo(LUTADORES[1])
+            ini_whind_temp = Inimigo(LUTADORES[2])
+
+            f_p = ini_porchat_temp.obter_frame_atual()
+            f_g = ini_gentili_temp.obter_frame_atual()
+            f_w = ini_whind_temp.obter_frame_atual()
+
+            spr_porchat = pygame.transform.scale(f_p, (w_card, h_card)) if f_p else pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "espera")["normal"], (w_card, h_card))
+            spr_gentili = pygame.transform.scale(f_g, (w_card, h_card)) if f_g else pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (w_card, h_card))
+            spr_whind = pygame.transform.scale(f_w, (w_card, h_card)) if f_w else pygame.transform.scale(obter_sprite_lutador("Rei Whind", "espera")["normal"], (w_card, h_card))
 
             posicoes_x = [cx - 240, cx, cx + 240]
             tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 215 + offset_respiro)))
@@ -427,8 +435,12 @@ def main():
             timer_vitoria -= dt
             tela.fill((15, 25, 20))
 
-            spr_derrota = obter_sprite_lutador(inimigo.dados["nome"], "queda")["normal"]
-            tela.blit(spr_derrota, spr_derrota.get_rect(center=(cx, 180)))
+            frame_derrota_real = inimigo.obter_frame_atual() if hasattr(inimigo, "obter_frame_atual") else None
+            if frame_derrota_real is not None:
+                tela.blit(frame_derrota_real, frame_derrota_real.get_rect(center=(cx, 180)))
+            else:
+                spr_derrota = obter_sprite_lutador(inimigo.dados["nome"], "queda")["normal"]
+                tela.blit(spr_derrota, spr_derrota.get_rect(center=(cx, 180)))
 
             texto(tela, fontes["grande"], "VITÓRIA!", (cx, 270), (80, 240, 100))
             texto(tela, fontes["media"], f"{inimigo.dados['nome']} foi nocauteado!", (cx, 320))
