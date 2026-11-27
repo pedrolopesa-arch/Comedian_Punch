@@ -42,7 +42,7 @@ def _normalizar_frame_lutador(img, caixa=(250, 280), tamanho_canvas=(360, 360)):
 
 
 def _limpar_transparencia_residual(img, alpha_minimo=64, componente_minimo=4):
-    """Descarta halos quase transparentes e pixels soltos sem alterar o desenho opaco."""
+    """Descarta locais quase transparentes e pixels soltos sem alterar o desenho opaco."""
     if img is None:
         return None
     mascara = pygame.mask.from_surface(img, threshold=alpha_minimo)

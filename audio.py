@@ -32,47 +32,48 @@ def sintetizar_onda_quadrada(freq, duracao, volume=0.5):
 
 
 def sintetizar_soco_acerto():
-    """Gera som de impacto seco e potente ao acertar um golpe."""
-    duracao = 0.14
+    """Impacto encorpado e curto, com ruído discreto e ataque arredondado."""
+    duracao = 0.18
     total = int(TAXA_AMOSTRAGEM * duracao)
     valores = []
     for i in range(total):
         t = i / TAXA_AMOSTRAGEM
-        env = math.exp(-t * 30.0)
-        # Combinação de impacto grave modulado + ruído de atrito
-        freq = 150.0 - (t * 600.0)
-        seno = math.sin(2 * math.pi * max(30.0, freq) * t)
-        ruido = random.uniform(-0.6, 0.6)
-        valores.append((seno * 0.7 + ruido * 0.3) * env * 0.8)
+        env = math.exp(-t * 22.0) * min(1.0, t / 0.008)
+        freq = 105.0 - (t * 260.0)
+        seno = math.sin(2 * math.pi * max(38.0, freq) * t)
+        ruido = random.uniform(-0.25, 0.25)
+        valores.append((seno * 0.82 + ruido * 0.18) * env * 0.48)
     return gerar_amostras_pcm(valores)
 
 
 def sintetizar_soco_ar():
-    """Gera som de vento cortante (soco desferido sem acertar)."""
-    duracao = 0.10
+    """Sopro suave de ar ao errar um golpe, sem ruído agressivo."""
+    duracao = 0.16
     total = int(TAXA_AMOSTRAGEM * duracao)
     valores = []
     for i in range(total):
         t = i / TAXA_AMOSTRAGEM
         # Curva de amplitude ascendente e depois descendente
-        env = math.sin(math.pi * (i / total))
-        ruido = random.uniform(-0.8, 0.8)
-        valores.append(ruido * env * 0.5)
+        fase = i / total
+        env = math.sin(math.pi * fase) ** 1.5
+        ruido = random.uniform(-0.35, 0.35)
+        tom = math.sin(2 * math.pi * (180.0 - 70.0 * fase) * t) * 0.35
+        valores.append((ruido * 0.35 + tom) * env * 0.32)
     return gerar_amostras_pcm(valores)
 
 
 def sintetizar_dano_jogador():
-    """Gera som de impacto pesado recebido pelo jogador."""
-    duracao = 0.24
+    """Impacto grave e macio para sinalizar dano sem estalo estridente."""
+    duracao = 0.22
     total = int(TAXA_AMOSTRAGEM * duracao)
     valores = []
     for i in range(total):
         t = i / TAXA_AMOSTRAGEM
-        env = math.exp(-t * 15.0)
-        freq = 280.0 - (t * 800.0)
-        onda = 1.0 if math.sin(2 * math.pi * max(40.0, freq) * t) >= 0 else -1.0
-        ruido = random.uniform(-0.4, 0.4)
-        valores.append((onda * 0.6 + ruido * 0.4) * env * 0.8)
+        env = math.exp(-t * 16.0) * min(1.0, t / 0.006)
+        freq = 125.0 - (t * 300.0)
+        onda = math.sin(2 * math.pi * max(42.0, freq) * t)
+        ruido = random.uniform(-0.18, 0.18)
+        valores.append((onda * 0.85 + ruido * 0.15) * env * 0.46)
     return gerar_amostras_pcm(valores)
 
 
@@ -302,10 +303,32 @@ def sintetizar_musica_chefe():
     return gerar_amostras_pcm(valores)
 
 
+def sintetizar_musica_menu():
+    """Loop calmo de acordes suaves para a tela inicial."""
+    bpm = 76
+    duracao_nota = 60.0 / bpm
+    acordes = [
+        (261.63, 329.63, 392.00),
+        (220.00, 261.63, 329.63),
+        (174.61, 220.00, 261.63),
+        (196.00, 246.94, 293.66),
+    ]
+    valores = []
+    for acorde in acordes:
+        total = int(TAXA_AMOSTRAGEM * duracao_nota)
+        for i in range(total):
+            t = i / TAXA_AMOSTRAGEM
+            envelope = min(1.0, i / (TAXA_AMOSTRAGEM * 0.12))
+            envelope *= min(1.0, (total - i) / (TAXA_AMOSTRAGEM * 0.2))
+            acorde_suave = sum(math.sin(2 * math.pi * f * t) for f in acorde) / len(acorde)
+            valores.append(acorde_suave * envelope * 0.16)
+    return gerar_amostras_pcm(valores)
+
+
 class GerenciadorAudio:
     def __init__(self):
         self.mutado = False
-        self.volume = 0.6
+        self.volume = 0.4
         self.canal_musica = None
         self.canal_efeitos = None
         self.sons = {}
@@ -333,6 +356,7 @@ class GerenciadorAudio:
                 "derrota": pygame.mixer.Sound(buffer=sintetizar_derrota()),
                 "musica_luta": pygame.mixer.Sound(buffer=sintetizar_musica_luta()),
                 "musica_chefe": pygame.mixer.Sound(buffer=sintetizar_musica_chefe()),
+                "musica_menu": pygame.mixer.Sound(buffer=sintetizar_musica_menu()),
                 "bip_letra": pygame.mixer.Sound(buffer=sintetizar_bip_letra()),
                 "badum_tss": pygame.mixer.Sound(buffer=sintetizar_badum_tss()),
                 "resposta_certa": pygame.mixer.Sound(buffer=sintetizar_resposta_certa()),
@@ -350,10 +374,11 @@ class GerenciadorAudio:
         if not self.inicializado:
             return
         vol = 0.0 if self.mutado else self.volume
-        for som in self.sons.values():
-            som.set_volume(vol)
+        for nome, som in self.sons.items():
+            # Efeitos ficam mais baixos que a música; o controle global continua funcionando.
+            som.set_volume(vol if nome.startswith("musica_") else vol * 0.62)
         if self.canal_musica:
-            self.canal_musica.set_volume(vol * 0.7)
+            self.canal_musica.set_volume(vol * 0.55)
 
     def ajustar_volume(self, delta):
         """Aumenta ou reduz o volume (0.0 a 1.0)."""
@@ -380,7 +405,7 @@ class GerenciadorAudio:
         """Inicia música tema em loop no canal dedicado."""
         if not self.inicializado:
             return
-        chave = "musica_chefe" if tipo == "chefe" else "musica_luta"
+        chave = {"chefe": "musica_chefe", "menu": "musica_menu"}.get(tipo, "musica_luta")
         if self.musica_atual == chave and self.canal_musica.get_busy():
             return
 

@@ -65,10 +65,10 @@ class Jogador:
         if inimigo.estado == "recuperacao":
             inimigo.levar_dano(8, aplicar_atordoamento=True)
             audio.tocar_som("soco_acerto")
-            self.cooldown = 0.35
+            self.cooldown = 0.65
         else:
             audio.tocar_som("soco_ar")
-            self.cooldown = 0.75  # soco no ar: recuperação
+            self.cooldown = 1.0  # soco no ar: recuperação mais longa
 
     def pular(self):
         """Executa um pulo para desviar de golpes baixos."""

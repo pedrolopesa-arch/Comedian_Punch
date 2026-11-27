@@ -15,7 +15,7 @@ class TelaApresentacao:
     - Retrato do adversário em destaque respeitando a proporção original sem distorção.
     - Nome do lutador e número da luta (ex: 'LUTA 1 DE 3').
     - Frase de efeito ou subtítulo com estilo arcade retrô.
-    - Duração de 2.5 a 3.0 segundos com transição suave para a arena.
+    - Duração de 3.5 segundos com transição suave para a arena.
     """
     def __init__(self, inimigo, indice_luta, total_lutas):
         self.inimigo = inimigo
@@ -27,7 +27,7 @@ class TelaApresentacao:
         self.cor_tema = self.dados.get("cor", AMARELO_DESTAQUE)
 
         self.tempo = 0.0
-        self.duracao = 4.0
+        self.duracao = 3.5
         self.concluido = False
 
         # Carrega o retrato individual autêntico
@@ -41,7 +41,7 @@ class TelaApresentacao:
 
     def pular(self):
         """Permite avançar após 0.8s se o jogador pressionar ESPAÇO ou ENTER."""
-        if self.tempo >= 3.5:
+        if self.tempo >= self.duracao:
             self.concluido = True
 
     def atualizar(self, dt):
@@ -115,15 +115,6 @@ class TelaApresentacao:
 
         # Inspiração / subtítulo
         texto(tela, fontes["media"], f"Inspirado em {self.inspirado}", (pos_info_x, cy + 15), BRANCO)
-
-        # Mostra a provocaÃ§Ã£o real enquanto a ficha do oponente permanece na tela.
-        frame_taunt = self.animacao_taunt.obter_frame() if self.animacao_taunt else None
-        if frame_taunt is not None:
-            fator = min(130 / frame_taunt.get_width(), 155 / frame_taunt.get_height(), 1.0)
-            tamanho = (max(1, int(frame_taunt.get_width() * fator)), max(1, int(frame_taunt.get_height() * fator)))
-            mini_taunt = pygame.transform.scale(frame_taunt, tamanho)
-            tela.blit(mini_taunt, mini_taunt.get_rect(center=(cx + 10, cy + 170)))
-            texto(tela, fontes["pequena"], "TAUNT", (cx + 10, cy + 265), self.cor_tema)
 
         # Vida e Dificuldade
         texto(tela, fontes["pequena"], f"HP: {self.dados['vida']}  |  Força: {self.dados.get('dano', 10)} DMG", (pos_info_x, cy + 55), CINZA_CLARO)
@@ -652,34 +643,11 @@ def tela_controles(tela: pygame.Surface, fontes: dict, botao_voltar: Botao, temp
     # Divisória
     pygame.draw.line(tela, (60, 70, 100), (cx - 320, 320), (cx + 320, 320), 2)
 
-    # Bloco "COMO LUTAR" com 3 mini-ilustrações reais reduzidas
+    # Bloco de dicas sem sprites, para manter os controles limpos.
     texto(tela, fontes["media"], "COMO LUTAR", (cx, 338), AMARELO_DESTAQUE)
-
-    # Ilustração 1: Porchat golpe/aviso
-    from animacoes import carregar_sprites_porchat, carregar_sprites_danilo, carregar_sprites_whind
-    _p_temp = carregar_sprites_porchat()
-    _d_temp = carregar_sprites_danilo()
-    _w_temp = carregar_sprites_whind()
-
-    f1 = _p_temp["gancho_direito"].obter_frame() if "gancho_direito" in _p_temp else None
-    spr_aviso = pygame.transform.scale(f1, (60, 80)) if f1 else pygame.transform.scale(obter_sprite_lutador("Seu Porchat", "aviso")["normal"], (60, 80))
-    tela.blit(spr_aviso, (cx - 310, 360))
-    texto(tela, fontes["pequena"], "1. Luva armada:", (cx - 160, 380), AMARELO_DESTAQUE)
-    texto(tela, fontes["pequena"], "Desvie para o lado oposto", (cx - 160, 405), BRANCO)
-
-    # Ilustração 2: Soco alto = abaixar / soco baixo = pular
-    f2 = _d_temp["espera"].obter_frame() if "espera" in _d_temp else None
-    spr_recup = pygame.transform.scale(f2, (60, 80)) if f2 else pygame.transform.scale(obter_sprite_lutador("Mestre Gentili", "espera")["normal"], (60, 80))
-    tela.blit(spr_recup, (cx - 50, 360))
-    texto(tela, fontes["pequena"], "2. Golpes Especiais:", (cx + 70, 380), AMARELO_DESTAQUE)
-    texto(tela, fontes["pequena"], "Soco alto = S | Baixo = W", (cx + 70, 405), BRANCO)
-
-    # Ilustração 3: Tonto = socar agora!
-    f3 = _w_temp["recuperacao"].obter_frame() if "recuperacao" in _w_temp else None
-    spr_tonto = pygame.transform.scale(f3, (60, 80)) if f3 else pygame.transform.scale(obter_sprite_lutador("Rei Whind", "recuperacao")["normal"], (60, 80))
-    tela.blit(spr_tonto, (cx + 180, 360))
-    texto(tela, fontes["pequena"], "3. Oponente Tonto:", (cx + 255, 380), VERDE_VIDA)
-    texto(tela, fontes["pequena"], "Estrelas = SOCAR AGORA!", (cx + 255, 405), (255, 230, 100))
+    texto(tela, fontes["pequena"], "1. Luva armada: desvie para o lado oposto.", (cx, 372), AMARELO_DESTAQUE)
+    texto(tela, fontes["pequena"], "2. Soco alto: abaixe (S) | Soco baixo: pule (W).", (cx, 398), BRANCO)
+    texto(tela, fontes["pequena"], "3. Oponente tonto: aproveite para socar!", (cx, 424), (255, 230, 100))
 
     # Botão Voltar desenhado no rodapé
     botao_voltar.desenhar(tela, tempo)

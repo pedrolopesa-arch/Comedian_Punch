@@ -61,7 +61,8 @@ def desenhar_tela_pausa(tela, fontes, botao_continuar, botao_sair):
 
 def main():
     pygame.init()
-    tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.RESIZABLE)
+    modo_tela_cheia = False
+    tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.RESIZABLE | pygame.SCALED)
     pygame.display.set_caption(TITULO)
     relogio = pygame.time.Clock()
     fontes = {
@@ -103,6 +104,7 @@ def main():
     timer_vitoria = 3.0
     timer_nocaute = 0.0
     tempo_jogo = 0.0
+    tempo_proxima_esquiva = 0.0
 
     while True:
         dt = relogio.tick(FPS) / 1000.0
@@ -118,12 +120,15 @@ def main():
                 sys.exit()
 
             if evento.type == pygame.VIDEORESIZE:
-                tela = pygame.display.set_mode((evento.w, evento.h), pygame.RESIZABLE)
+                if not modo_tela_cheia:
+                    tela = pygame.display.set_mode((evento.w, evento.h), pygame.RESIZABLE | pygame.SCALED)
 
             if evento.type == pygame.KEYDOWN:
                 # F11: Alternar Tela Cheia
                 if evento.key == pygame.K_F11:
-                    pygame.display.toggle_fullscreen()
+                    modo_tela_cheia = not modo_tela_cheia
+                    flags = pygame.FULLSCREEN | pygame.SCALED if modo_tela_cheia else pygame.RESIZABLE | pygame.SCALED
+                    tela = pygame.display.set_mode((LARGURA, ALTURA), flags)
 
                 # Controles globais de áudio
                 if evento.key == pygame.K_m:
@@ -288,6 +293,7 @@ def main():
 
         # 1. MENU INICIAL (TELA DE ABERTURA)
         if estado == "menu":
+            audio.tocar_musica("menu")
             tela.fill((15, 15, 25))
 
             # Fundo escurecido da arena
@@ -311,7 +317,7 @@ def main():
                 texto(tela, fontes["pequena"], "O TORNEIO DO HUMOR BRASILEIRO (3 LUTAS)", (cx, 95), BRANCO)
 
             # Os 3 lutadores em fila respirando (usando os novos sprites autênticos)
-            w_card, h_card = 120, 160
+            w_card, h_card = 150, 200
             offset_respiro = int(math.sin(tempo_jogo * 4.0) * 3)
 
             # Carrega frames atualizados dos 3 lutadores
@@ -328,13 +334,13 @@ def main():
             spr_whind = pygame.transform.scale(f_w, (w_card, h_card)) if f_w else pygame.transform.scale(obter_sprite_lutador("Rei Whind", "espera")["normal"], (w_card, h_card))
 
             posicoes_x = [cx - 240, cx, cx + 240]
-            tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 215 + offset_respiro)))
-            tela.blit(spr_gentili, spr_gentili.get_rect(center=(posicoes_x[1], 215 - offset_respiro)))
-            tela.blit(spr_whind, spr_whind.get_rect(center=(posicoes_x[2], 215 + offset_respiro)))
+            tela.blit(spr_porchat, spr_porchat.get_rect(center=(posicoes_x[0], 210 + offset_respiro)))
+            tela.blit(spr_gentili, spr_gentili.get_rect(center=(posicoes_x[1], 210 - offset_respiro)))
+            tela.blit(spr_whind, spr_whind.get_rect(center=(posicoes_x[2], 210 + offset_respiro)))
 
-            texto(tela, fontes["pequena"], "1. Seu Porchat", (posicoes_x[0], 305), (230, 180, 60))
-            texto(tela, fontes["pequena"], "2. Mestre Gentili", (posicoes_x[1], 305), (90, 140, 220))
-            texto(tela, fontes["pequena"], "3. Rei Whind (Chefe)", (posicoes_x[2], 305), (170, 90, 210))
+            texto(tela, fontes["pequena"], "1. Seu Porchat", (posicoes_x[0], 320), (230, 180, 60))
+            texto(tela, fontes["pequena"], "2. Mestre Gentili", (posicoes_x[1], 320), (90, 140, 220))
+            texto(tela, fontes["pequena"], "3. Rei Whind (Chefe)", (posicoes_x[2], 320), (170, 90, 210))
 
             # Menu com botões retro-pixel
             for i, btn in enumerate(botoes_menu):
@@ -414,7 +420,11 @@ def main():
             teclas = pygame.key.get_pressed()
             esquerda = teclas[pygame.K_LEFT] or teclas[pygame.K_a]
             direita = teclas[pygame.K_RIGHT] or teclas[pygame.K_d]
-            jogador.posicao = -1 if esquerda and not direita else 1 if direita and not esquerda else 0
+            tempo_proxima_esquiva = max(0.0, tempo_proxima_esquiva - dt)
+            direcao = -1 if esquerda and not direita else 1 if direita and not esquerda else 0
+            if direcao != jogador.posicao and tempo_proxima_esquiva <= 0:
+                jogador.posicao = direcao
+                tempo_proxima_esquiva = 0.28
 
             jogador.atualizar(dt)
             inimigo.atualizar(dt, jogador)
